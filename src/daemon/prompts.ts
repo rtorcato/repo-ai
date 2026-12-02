@@ -73,7 +73,7 @@ const LENS: Record<Arm, string> = {
 const AGENT: Record<Arm, string> = {
 	code: 'code-reviewer',
 	sec: 'security-expert',
-	qa: 'qa-reviewer',
+	qa: 'code-reviewer (QA run)',
 	both: 'code-reviewer (docs-only: code + security)',
 }
 
