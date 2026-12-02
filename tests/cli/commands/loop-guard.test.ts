@@ -373,4 +373,18 @@ describe('defaultWorktreeRoot', () => {
 	it('is a sibling of the repo, never inside it', () => {
 		expect(defaultWorktreeRoot('/Volumes/W/repo-tooling')).toBe('/Volumes/W/repo-tooling-worktrees')
 	})
+
+	it('reads worktreeRoot from .repo-ai.json, with {repo} and relative paths (#441)', () => {
+		const root = join(newTmpDir(), 'my-repo')
+		fs.outputJsonSync(join(root, '.repo-ai.json'), { worktreeRoot: '/work/WORKTREES/{repo}' })
+		expect(defaultWorktreeRoot(root, {})).toBe('/work/WORKTREES/my-repo')
+		fs.outputJsonSync(join(root, '.repo-ai.json'), { worktreeRoot: '../wt/{repo}' })
+		expect(defaultWorktreeRoot(root, {})).toBe(join(root, '..', 'wt', 'my-repo'))
+	})
+
+	it('lets $AI_LOOP_WORKTREE_ROOT win over the config file (#441)', () => {
+		const root = join(newTmpDir(), 'my-repo')
+		fs.outputJsonSync(join(root, '.repo-ai.json'), { worktreeRoot: '/from/config' })
+		expect(defaultWorktreeRoot(root, { AI_LOOP_WORKTREE_ROOT: '/from/env' })).toBe('/from/env')
+	})
 })

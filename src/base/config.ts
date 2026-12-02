@@ -43,6 +43,8 @@ export interface RepoAiConfig {
 	ciWorkflow?: string
 	/** `false` says the repo has no CI on purpose, so `doctor` skips its CI runs check (#405). */
 	ci?: boolean
+	/** Where ai-* worktrees live (#441); `{repo}` becomes the checkout's directory name. `$AI_LOOP_WORKTREE_ROOT` and `--worktree-root` win. */
+	worktreeRoot?: string
 	/** The command implementers and fixers run before pushing (#361); unset means the repo's CLAUDE.md or AGENTS.md says. */
 	checkCommand?: string
 	source: ConfigSource
@@ -136,6 +138,7 @@ export async function readConfig(dir: string): Promise<RepoAiConfig> {
 			ciWorkflow: asWorkflow(own.ciWorkflow),
 			ci: own.ci === false ? false : undefined,
 			checkCommand: asCommand(own.checkCommand),
+			worktreeRoot: asCommand(own.worktreeRoot),
 			...Object.fromEntries(
 				Object.entries(LIMITS).map(([k, { min }]) => [k, asAtLeast(own[k], min)])
 			),

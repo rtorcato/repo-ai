@@ -526,7 +526,7 @@ Three details worth knowing because they fail *silently* when got wrong:
 - **Worktrees live outside the repo**, by default in a sibling directory
   (`<repo>-worktrees/`). Set `AI_LOOP_WORKTREE_ROOT` (e.g.
   `/work/WORKTREES/{repo}`, `{repo}` becomes the checkout's directory name) to
-  put them elsewhere; `--worktree-root` still wins, and `loop cleanup`/`reap`/`guard`
+  put them elsewhere, or set `worktreeRoot` in `.repo-ai.json` (same `{repo}` form; the env var wins over it); `--worktree-root` still wins over both, and `loop cleanup`/`reap`/`guard`
   also look in the old sibling so existing worktrees are cleaned up. Never inside
   the repo. A worktree under `.claude/worktrees/` sits on a path most repos
   exclude from their own tooling — observed on a repo whose Biome config carried
