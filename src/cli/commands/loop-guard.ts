@@ -3,7 +3,7 @@ import path from 'node:path'
 import chalk from 'chalk'
 import fs from 'fs-extra'
 import { ghLogin } from '../../base/app-auth.js'
-import { readConfig } from '../../base/config.js'
+import { CONFIG_FILE, readConfig } from '../../base/config.js'
 import { type GitExec, realGitExec } from '../../base/git.js'
 import { type GhExec, realGhExec } from '../../base/gh.js'
 import { symlinkDirectories } from './loop-worktree.js'
@@ -220,6 +220,17 @@ export async function findLive(dirs: string[]): Promise<string[]> {
 /** The env var that moves the worktree root; `{repo}` becomes the checkout's directory name. */
 export const WORKTREE_ROOT_ENV = 'AI_LOOP_WORKTREE_ROOT'
 
+function configuredWorktreeRoot(root: string): string | undefined {
+	try {
+		const own = fs.readJsonSync(path.join(root, CONFIG_FILE))
+		return typeof own?.worktreeRoot === 'string' && own.worktreeRoot.trim()
+			? own.worktreeRoot.trim()
+			: undefined
+	} catch {
+		return undefined
+	}
+}
+
 /** The original sibling layout: `<parent>/<name>-worktrees`. */
 export function legacyWorktreeRoot(root: string): string {
 	return path.join(path.dirname(root), `${path.basename(root)}-worktrees`)
@@ -227,16 +238,21 @@ export function legacyWorktreeRoot(root: string): string {
 
 /**
  * Where ai-* worktrees go when `--worktree-root` is not given: `$AI_LOOP_WORKTREE_ROOT`
- * (with `{repo}` substituted, relative paths resolved against the cwd) when set,
+ * (with `{repo}` substituted, relative paths resolved against the cwd) when set, else
+ * `.repo-ai.json`'s `worktreeRoot` (relative paths resolved against the checkout),
  * else the sibling `<root>-worktrees`.
  */
 export function defaultWorktreeRoot(
 	root: string,
 	env: Record<string, string | undefined> = process.env
 ): string {
-	const configured = env[WORKTREE_ROOT_ENV]?.trim()
+	const fromEnv = env[WORKTREE_ROOT_ENV]?.trim()
+	// ponytail: sync read — callers are sync and the file is a few hundred bytes.
+	const fromFile = fromEnv ? undefined : configuredWorktreeRoot(root)
+	const configured = fromEnv || fromFile
 	if (!configured) return legacyWorktreeRoot(root)
-	return path.resolve(configured.replaceAll('{repo}', path.basename(root)))
+	const expanded = configured.replaceAll('{repo}', path.basename(root))
+	return fromEnv ? path.resolve(expanded) : path.resolve(root, expanded)
 }
 
 /**
