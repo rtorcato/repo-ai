@@ -1,7 +1,14 @@
 import { join } from 'node:path'
 import fs from 'fs-extra'
 import { describe, expect, it } from 'vitest'
-import { asReview, LIMITS, limit, readConfig } from '../../src/base/config.js'
+import {
+	asReview,
+	globToRegExp,
+	LIMITS,
+	limit,
+	qaApplies,
+	readConfig,
+} from '../../src/base/config.js'
 import { useTmpDir } from '../helpers/tmp-dir.js'
 
 const newTmpDir = useTmpDir()
@@ -165,5 +172,41 @@ describe('asReview (#421)', () => {
 		expect(asReview({ tier: 'yolo' })).toEqual({ tier: 'docs-only', securityPaths: [] })
 		expect(asReview(undefined)).toBeUndefined()
 		expect(asReview(['risk'])).toBeUndefined()
+	})
+})
+
+describe('qa arm config (#424)', () => {
+	it('is off unless enabled with at least one path', async () => {
+		const dir = newTmpDir()
+		fs.outputJsonSync(join(dir, '.repo-ai.json'), { qa: { enabled: true, paths: [] } })
+		expect((await readConfig(dir)).qa).toBeUndefined()
+		fs.outputJsonSync(join(dir, '.repo-ai.json'), { qa: { enabled: false, paths: ['src/**'] } })
+		expect((await readConfig(dir)).qa).toBeUndefined()
+		fs.outputJsonSync(join(dir, '.repo-ai.json'), {
+			qa: { enabled: true, paths: ['src/cli/**'], command: 'pnpm test:smoke' },
+		})
+		expect((await readConfig(dir)).qa).toEqual({
+			enabled: true,
+			paths: ['src/cli/**'],
+			command: 'pnpm test:smoke',
+		})
+	})
+
+	it('drops a command that is not one plain line', async () => {
+		const dir = newTmpDir()
+		fs.outputJsonSync(join(dir, '.repo-ai.json'), {
+			qa: { enabled: true, paths: ['a'], command: 'x`y`' },
+		})
+		expect((await readConfig(dir)).qa?.command).toBeUndefined()
+	})
+
+	it('matches globs against changed files', () => {
+		expect(globToRegExp('src/cli/**').test('src/cli/commands/setup.ts')).toBe(true)
+		expect(globToRegExp('src/*.ts').test('src/a/b.ts')).toBe(false)
+		expect(globToRegExp('a.b').test('axb')).toBe(false)
+		const qa = { enabled: true, paths: ['src/cli/**'] }
+		expect(qaApplies(qa, ['README.md', 'src/cli/x.ts'])).toBe(true)
+		expect(qaApplies(qa, ['README.md'])).toBe(false)
+		expect(qaApplies(undefined, ['src/cli/x.ts'])).toBe(false)
 	})
 })

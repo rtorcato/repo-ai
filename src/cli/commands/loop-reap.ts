@@ -92,6 +92,7 @@ const issueOf = (name: string) => Number(name.match(/^ai-(\d+)-/)?.[1]) || null
 const REVIEW_CLAIMS: Record<string, string> = {
 	'ai-reviewing-code': 'ai-ok-code',
 	'ai-reviewing-sec': 'ai-ok-sec',
+	'ai-reviewing-qa': 'ai-ok-qa',
 }
 
 /** Every application of `label` on issue/PR `n`, oldest first — or why it could not be read. */

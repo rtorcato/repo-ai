@@ -41,6 +41,8 @@ gh label create ai-reviewing-code -c '#c5def5' -d 'code-reviewer claimed and run
 gh label create ai-reviewing-sec  -c '#c5def5' -d 'security-expert claimed and running'
 gh label create ai-ok-code -c '#0e8a16' -d 'code-reviewer passed'
 gh label create ai-ok-sec  -c '#0e8a16' -d 'security-expert passed'
+gh label create ai-reviewing-qa  -c '#c5def5' -d 'QA agent claimed and running (opt-in arm)'
+gh label create ai-ok-qa  -c '#0e8a16' -d 'QA agent passed (opt-in arm)'
 gh label create ai-changes -c '#d93f0b' -d 'Reviewer requested changes'
 gh label create ai-conflicts -c '#e99695' -d 'Branch conflicts with the default branch — needs main merged in'
 gh label create ai-fixing  -c '#006b75' -d 'Fix-round implementer claimed and running'
@@ -248,3 +250,5 @@ printf '%s\n%s\n%s\n%s\n' "$SUMMARY" "$SUGGESTED" "$NEXT" "$CHANGED" > "$STATUS"
 ```
 
 Print `SUMMARY`, at most five lines (handed over, cleaned, reviewing, picked up, blocked; mark `ai-notes` handoffs), any `.errors`/`.warnings` (a stale install names `fix claude-skills` — say it, never run it), and `$DIGEST` if `$SUGGESTED` changed. **End with one `Next tick:` line** — `on change, or every <idleMinutes>m — say "stop the loop" or run /ai-loop-stop` (or `every <busyMinutes>m` without a watcher); on a halt, the fix (`none — relaunch as <agentUser>, then /ai-loop`, or `none — run /ai-loop from the main checkout`); after a quiet stop, `none — loop stopped after <N>m unchanged; /ai-loop restarts it`.
+
+**Opt-in QA arm.** When `.repo-ai.json` has `qa.enabled` and the PR touches `qa.paths`, `loop tick` also spawns a third reviewer (`arm: qa`) and `merge-ready` requires `ai-ok-qa`. It builds the PR branch and runs `qa.command` (or the getting-started steps) in a throwaway fixture repo with an empty `HOME`, `GIT_CONFIG_GLOBAL=/dev/null` and a minimal `PATH`, posts `<!-- ai-issue-loop:verdict:qa:<V> -->`, and sets `ai-ok-qa` (claim: `ai-reviewing-qa`) or `ai-changes`. Off by default.

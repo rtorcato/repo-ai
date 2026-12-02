@@ -11,10 +11,10 @@ allowBuilds:
   esbuild: true
   sharp: true
 
+# Our own packages publish through the same gated release flow, so a fresh
+# release of one is installable the day it ships.
 minimumReleaseAgeExclude:
-  - '@rtorcato/repo-ai'
-  - '@rtorcato/repo-tooling@6.1.0'
-  - '@rtorcato/shared-docs@1.14.0'
+  - '@rtorcato/*'
 
 # Dependabot alerts #1-3: transitive via Docusaurus (copy-webpack-plugin, sockjs).
 overrides:

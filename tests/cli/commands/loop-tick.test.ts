@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import fs from 'fs-extra'
 import { describe, expect, it } from 'vitest'
+import { globToRegExp } from '../../../src/base/config.js'
 import type { GhExec } from '../../../src/base/gh.js'
 import {
 	dependsOn,
-	globToRegExp,
 	isDocsOnly,
 	isSecuritySensitive,
 	reviewTier,
@@ -1374,6 +1374,44 @@ describe('runLoopTick', () => {
 			{ pr: 22, issue: 3, arm: 'sec' },
 		])
 		expect(r.summary).toBe('3 agents·1 saved')
+	})
+
+	it('spawns the opt-in QA arm only for a PR touching qa.paths (#424)', async () => {
+		const root = checkout(newTmpDir())
+		fs.outputJsonSync(join(root, '.repo-ai.json'), {
+			qa: { enabled: true, paths: ['src/cli/**'] },
+		})
+		const r = await runLoopTick({
+			root,
+			env: {},
+			now: NOW,
+			gh: fakeGh({
+				wip: [1, 2],
+				prs: [pr(20, 'ai-1-cli', ['ai-review']), pr(21, 'ai-2-lib', ['ai-review'])],
+				diffs: { 20: ['src/cli/a.ts'], 21: ['src/lib/b.ts'] },
+			}),
+		})
+		// QA never runs alongside the read-only arms: only once both have passed (#424).
+		expect(r.reviewsToSpawn).toEqual([
+			{ pr: 20, issue: 1, arm: 'code' },
+			{ pr: 20, issue: 1, arm: 'sec' },
+			{ pr: 21, issue: 2, arm: 'code' },
+			{ pr: 21, issue: 2, arm: 'sec' },
+		])
+		const after = await runLoopTick({
+			root,
+			env: {},
+			now: NOW,
+			gh: fakeGh({
+				wip: [1, 2],
+				prs: [
+					pr(20, 'ai-1-cli', ['ai-review', 'ai-ok-code', 'ai-ok-sec']),
+					pr(21, 'ai-2-lib', ['ai-review', 'ai-ok-code', 'ai-ok-sec']),
+				],
+				diffs: { 20: ['src/cli/a.ts'], 21: ['src/lib/b.ts'] },
+			}),
+		})
+		expect(after.reviewsToSpawn).toEqual([{ pr: 20, issue: 1, arm: 'qa' }])
 	})
 
 	it('says agents are idle when every PR waits on the human or CI (#181)', async () => {

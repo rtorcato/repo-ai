@@ -115,6 +115,8 @@ const PASS = [
 	'ai-ok-code',
 	'--remove-label',
 	'ai-ok-sec',
+	'--remove-label',
+	'ai-ok-qa',
 ]
 const SEND_BACK = [...PASS, '--remove-label', 'ai-notes', '--remove-label', 'merge-ready']
 // A conflict send-back keeps the pass and `ai-notes` (#217).
@@ -241,6 +243,8 @@ describe('runLoopApply transitions (#147)', () => {
 					'--remove-label',
 					'ai-ok-sec',
 					'--remove-label',
+					'ai-ok-qa',
+					'--remove-label',
 					'merge-ready',
 				],
 			],
@@ -262,6 +266,8 @@ describe('runLoopApply transitions (#147)', () => {
 					'ai-ok-code',
 					'--remove-label',
 					'ai-ok-sec',
+					'--remove-label',
+					'ai-ok-qa',
 					'--remove-label',
 					'merge-ready',
 				],
@@ -620,7 +626,7 @@ describe('runLoopApply transition comments (#332)', () => {
 			'-',
 		])
 		expect(fake.notes[0]?.body).toBe(
-			`${T}\n🤖 *Automated — \`ai-loop\` label change.*\nReady to merge, handing off to \`@human\`. Labels: +\`merge-ready\`, −\`ai-review\`, −\`ai-ok-code\`, −\`ai-ok-sec\`.`
+			`${T}\n🤖 *Automated — \`ai-loop\` label change.*\nReady to merge, handing off to \`@human\`. Labels: +\`merge-ready\`, −\`ai-review\`, −\`ai-ok-code\`, −\`ai-ok-sec\`, −\`ai-ok-qa\`.`
 		)
 	})
 
