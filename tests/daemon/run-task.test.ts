@@ -232,6 +232,10 @@ describe('prompts', () => {
 		expect(fixPrompt({ repo: 'o/r', pr: 9, defaultBranch: 'main', conflicts: true })).toContain(
 			'Never rebase or force-push'
 		)
+		for (const conflicts of [true, false])
+			expect(fixPrompt({ repo: 'o/r', pr: 9, defaultBranch: 'main', conflicts })).toContain(
+				'--remove-label ai-ok-sec --remove-label ai-ok-qa'
+			)
 	})
 })
 
