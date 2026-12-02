@@ -1507,9 +1507,24 @@ describe('reviewTier (#421)', () => {
 			'Dockerfile',
 			'docker/Dockerfile.dev',
 			'.repo-ai.json',
+			'workflows/ai-loop-pickup.js',
+			'.husky/pre-commit',
+			'packages/x/.husky/pre-push',
+			'.pnpmfile.cjs',
+			'CODEOWNERS',
+			'.github/CODEOWNERS',
+			'Scripts/x.mjs',
+			'PACKAGE.JSON',
 		])
 			expect(isSecuritySensitive(f)).toBe(true)
-		for (const f of ['src/a.ts', 'tests/a.test.ts', 'docs/x.md', 'src/binary.ts', 'src/shell.ts'])
+		for (const f of [
+			'src/a.ts',
+			'tests/a.test.ts',
+			'docs/x.md',
+			'src/binary.ts',
+			'src/shell.ts',
+			'apps/docs/docs/workflows.md',
+		])
 			expect(isSecuritySensitive(f)).toBe(false)
 	})
 })

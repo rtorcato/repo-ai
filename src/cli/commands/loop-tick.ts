@@ -286,10 +286,12 @@ export function releaseConfigFiles(files: string[]): string[] {
 /**
  * Security-sensitive under the `risk` tier (#421), on top of {@link AGENT_INSTRUCTIONS} and
  * {@link RELEASE_CONFIG}: skills, manifests and lockfiles, shell scripts, `scripts/` and `bin/`
- * at any depth, Dockerfiles, Dependabot config, and `.repo-ai.json` itself, since it sets this tier.
+ * at any depth, Dockerfiles, Dependabot config, top-level `workflows/` (the Workflow scripts),
+ * `.husky/` hooks, `.pnpmfile.cjs`, `CODEOWNERS`, and `.repo-ai.json` itself, since it sets this tier.
+ * Case-insensitive, like {@link AGENT_INSTRUCTIONS}: a false match only costs a security review.
  */
 const SECURITY_SENSITIVE =
-	/^(skills\/|\.github\/dependabot\.ya?ml$)|(^|\/)(scripts|bin)\/|(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|[^/]*\.sh|Dockerfile[^/]*|\.repo-ai\.json)$/
+	/^(skills\/|workflows\/|\.github\/dependabot\.ya?ml$)|(^|\/)(scripts|bin|\.husky)\/|(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|[^/]*\.sh|Dockerfile[^/]*|\.pnpmfile\.c?js|CODEOWNERS|\.repo-ai\.json)$/i
 
 /** A repo-relative path glob as a whole-path regex: `**` spans directories, `*` and `?` stay within one. */
 export function globToRegExp(glob: string): RegExp {

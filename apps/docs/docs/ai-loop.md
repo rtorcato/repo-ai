@@ -375,9 +375,13 @@ security-sensitive path, so test-only and ordinary source changes skip the
 separate security review. The built-in sensitive paths are `skills/`,
 workflows and `.github/actions/`, agent-instruction files, release config,
 `package.json` and lockfiles, `*.sh`, `scripts/` and `bin/` at any depth,
-`Dockerfile*`, `.github/dependabot.yml` and `.repo-ai.json` itself.
-`securityPaths` adds repo-relative globs (`**` spans directories, `*` and `?`
-stay within one) for code that runs shell or `gh` commands or handles tokens.
+`Dockerfile*`, `.github/dependabot.yml`, top-level `workflows/`, `.husky/`,
+`.pnpmfile.cjs`, `CODEOWNERS` and `.repo-ai.json` itself, matched
+case-insensitively. `securityPaths` adds repo-relative globs (`**` spans
+directories, `*` and `?` stay within one). The built-ins cannot see what a
+source file does, so a repo adopting `"risk"` must list its code that runs
+shell or `gh` commands, writes into a user's repo or handles tokens or auth in
+`securityPaths`; otherwise those PRs skip the security review.
 The rule is read from the main checkout, never the PR, and an empty or
 unreadable diff still fails closed to the split.
 
