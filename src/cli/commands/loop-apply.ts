@@ -264,7 +264,10 @@ function handoffLine(t: Applied['transition'], args: string[], human: string): s
 }
 
 /** A passed PR's in-flight labels; `merge-ready` supersedes them, a send-back drops them. */
-const PASS_LABELS = ['ai-review', 'ai-ok-code', 'ai-ok-sec'].flatMap((l) => ['--remove-label', l])
+const PASS_LABELS = ['ai-review', 'ai-ok-code', 'ai-ok-sec', 'ai-ok-qa'].flatMap((l) => [
+	'--remove-label',
+	l,
+])
 const flag = (name: string, value: string) => (value ? [name, value] : [])
 
 export async function runLoopApply(options: LoopApplyOptions = {}): Promise<LoopApplyResult> {
@@ -500,6 +503,8 @@ export async function runLoopApply(options: LoopApplyOptions = {}): Promise<Loop
 			'--remove-label',
 			'ai-ok-sec',
 			'--remove-label',
+			'ai-ok-qa',
+			'--remove-label',
 			'merge-ready',
 		])
 	}
@@ -516,6 +521,8 @@ export async function runLoopApply(options: LoopApplyOptions = {}): Promise<Loop
 			'ai-ok-code',
 			'--remove-label',
 			'ai-ok-sec',
+			'--remove-label',
+			'ai-ok-qa',
 			'--remove-label',
 			'merge-ready',
 		])
@@ -645,7 +652,7 @@ export async function runLoopApply(options: LoopApplyOptions = {}): Promise<Loop
 	for (const r of tick.reviewsToSpawn) {
 		if (tasks <= 0) break
 		// `both` is one docs-only reviewer carrying both lenses: one task, both claims.
-		let arms: ('code' | 'sec')[] = r.arm === 'both' ? ['code', 'sec'] : [r.arm]
+		let arms: ('code' | 'sec' | 'qa')[] = r.arm === 'both' ? ['code', 'sec'] : [r.arm]
 		// Re-read the labels: a pickup workflow may have reviewed since the tick (#243).
 		const cur = await gh(['pr', 'view', String(r.pr), '--json', 'labels', '-q', '.labels[].name'])
 		if (cur.ok) {
@@ -663,7 +670,10 @@ export async function runLoopApply(options: LoopApplyOptions = {}): Promise<Loop
 		if (ok) {
 			tasks--
 			// Record the narrowed arm, so Pass 3 doesn't re-review one that already passed.
-			result.claimed.reviews.push({ ...r, arm: arms.length === 2 ? 'both' : (arms[0] ?? r.arm) })
+			result.claimed.reviews.push({
+				...r,
+				arm: arms.length === 2 && r.arm === 'both' ? 'both' : (arms[0] ?? r.arm),
+			})
 		}
 	}
 

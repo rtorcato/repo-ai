@@ -29,6 +29,12 @@ export const LOOP_LABELS: readonly LabelSpec[] = [
 	{ name: 'ai-reviewing-sec', color: 'c5def5', description: 'security-expert claimed and running' },
 	{ name: 'ai-ok-code', color: '0e8a16', description: 'code-reviewer passed' },
 	{ name: 'ai-ok-sec', color: '0e8a16', description: 'security-expert passed' },
+	{
+		name: 'ai-reviewing-qa',
+		color: 'c5def5',
+		description: 'QA agent claimed and running (opt-in arm)',
+	},
+	{ name: 'ai-ok-qa', color: '0e8a16', description: 'QA agent passed (opt-in arm)' },
 	{ name: 'ai-changes', color: 'd93f0b', description: 'Reviewer requested changes' },
 	{
 		name: 'ai-conflicts',

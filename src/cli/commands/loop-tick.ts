@@ -10,7 +10,7 @@ import {
 	releaseStuckWarning,
 	runAttempt,
 } from '../../base/ci-runs.js'
-import { limit, readConfig } from '../../base/config.js'
+import { limit, qaApplies, readConfig } from '../../base/config.js'
 import { priorityRank } from '../../base/label-specs.js'
 import { releaseGated } from '../../base/release-gate.js'
 import { securityAlertWarning } from '../../base/security-alerts.js'
@@ -62,7 +62,7 @@ const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 /** Merge states that name something to fix; any other non-CLEAN state waits. */
 const SEND_BACK_STATES = new Set(['DIRTY', 'BLOCKED'])
 
-type Arm = 'code' | 'sec'
+type Arm = 'code' | 'sec' | 'qa'
 const ARMS: Arm[] = ['code', 'sec']
 
 export interface Handoff {
@@ -510,6 +510,13 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 		return r.ok ? r.stdout.split('\n').filter(Boolean) : null
 	}
 	const docsOnly = async (n: number) => isDocsOnly((await diffFiles(n)) ?? [])
+	// The opt-in QA arm (#424) runs only when `.repo-ai.json` enables it and the diff touches its paths.
+	// Fails closed: an unreadable file list counts as applying, so `merge-ready` never skips QA on a read error.
+	const needsQa = async (n: number) => {
+		if (config.qa?.enabled !== true) return false
+		const files = await diffFiles(n)
+		return files === null || qaApplies(config.qa, files)
+	}
 
 	// Each release key at `ref`, as JSON text; `undefined` when the file is absent, `null` when unreadable.
 	const packageReleaseKeys = async (file: string, ref: string) => {
@@ -546,7 +553,8 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 	// The head both arms passed, or null: `ai-ok-*` labels don't say which commit they passed (#375).
 	const reviewedHead = async (pr: Pr): Promise<string | null> => {
 		if (!pr.headRefOid) return null
-		for (const arm of ARMS) {
+		const arms: Arm[] = (await needsQa(pr.number)) ? [...ARMS, 'qa'] : ARMS
+		for (const arm of arms) {
 			const v = await runLoopVerdict(pr.number, { dir: root, arm, gh: options.gh })
 			if (v.head !== pr.headRefOid || !v.verdict || v.verdict === 'CHANGES') return null
 		}
@@ -656,10 +664,13 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 			continue
 		}
 
-		const passed = (has('ai-ok-code') && has('ai-ok-sec')) || has('merge-ready')
+		// `merge-ready` requires `ai-ok-qa` only when the QA arm applies to this diff (#424).
+		const passed =
+			(has('ai-ok-code') && has('ai-ok-sec') && (has('ai-ok-qa') || !(await needsQa(pr.number)))) ||
+			has('merge-ready')
 		// Armed on a head the reviews never saw: GitHub keeps auto-merge across a write-access push (#375).
 		if (pr.autoMergeRequest && (!passed || !(await reviewedHead(pr)))) result.disarm.push(pr.number)
-		const claimed = has('ai-reviewing-code') || has('ai-reviewing-sec')
+		const claimed = has('ai-reviewing-code') || has('ai-reviewing-sec') || has('ai-reviewing-qa')
 
 		// A stacked PR whose parent merged: retarget it before anything else reads it (#253).
 		const parent = Number((pr.body ?? '').match(STACKED)?.[1]) || null
@@ -831,8 +842,15 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 		if (has('ai-review') && !has('ai-changes')) {
 			const spawn: Arm[] = []
 			let changes = false
-			for (const arm of ARMS) {
+			const arms: Arm[] = (await needsQa(pr.number)) ? [...ARMS, 'qa'] : ARMS
+			// QA runs PR code (install and package scripts): only after both read-only arms passed, and only for the loop's own PRs.
+			const qaAllowed =
+				has('ai-ok-code') &&
+				has('ai-ok-sec') &&
+				sameLogin(pr.author?.login, env.agentUser || env.me)
+			for (const arm of arms) {
 				if (has(`ai-ok-${arm}`) || has(`ai-reviewing-${arm}`)) continue
+				if (arm === 'qa' && !qaAllowed) continue
 				const v = await runLoopVerdict(pr.number, { dir: root, arm, gh: options.gh })
 				if (v.error) errors.push(`verdict ${arm} on #${pr.number}: ${v.error}`)
 				else if (v.verdict) {
@@ -841,7 +859,12 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 				} else spawn.push(arm)
 			}
 			// A CHANGES about to be applied sends the PR back; a review now is wasted.
-			if (!changes && spawn.length === ARMS.length && (await docsOnly(pr.number)))
+			if (
+				!changes &&
+				spawn.length === arms.length &&
+				arms.length === ARMS.length &&
+				(await docsOnly(pr.number))
+			)
 				result.reviewsToSpawn.push({ pr: pr.number, issue, arm: 'both' })
 			else if (!changes)
 				for (const arm of spawn) result.reviewsToSpawn.push({ pr: pr.number, issue, arm })
@@ -1016,7 +1039,9 @@ export function liveAgents(
 	const claims = loopPrs.flatMap((p) =>
 		p.labels
 			.map((l) => l.name)
-			.filter((l) => ['ai-reviewing-code', 'ai-reviewing-sec', 'ai-fixing'].includes(l))
+			.filter((l) =>
+				['ai-reviewing-code', 'ai-reviewing-sec', 'ai-reviewing-qa', 'ai-fixing'].includes(l)
+			)
 			.filter((l) => !dead.has(`${p.number}:${l}`))
 	)
 	return claims.length + wip.filter((i) => !freed.has(i.number) && !withPr.has(i.number)).length
