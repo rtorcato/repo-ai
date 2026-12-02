@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest'
 import type { GhExec } from '../../../src/base/gh.js'
 import {
 	dependsOn,
+	globToRegExp,
 	isDocsOnly,
+	isSecuritySensitive,
+	reviewTier,
 	releaseConfigFiles,
 	recreateMarker,
 	stalledMarker,
@@ -1441,6 +1444,85 @@ describe('isDocsOnly', () => {
 		])
 			expect(isDocsOnly([f])).toBe(true)
 		expect(isDocsOnly([])).toBe(false)
+	})
+})
+
+describe('reviewTier (#421)', () => {
+	const risk = { tier: 'risk' as const, securityPaths: ['src/commands/setup*', '**/auth/**'] }
+	const fixtures: string[][] = [
+		['README.md'],
+		['tests/a.test.ts'],
+		['src/a.ts', 'tests/a.test.ts'],
+		['package.json'],
+		['README.md', 'pnpm-lock.yaml'],
+		['src/commands/setup.ts'],
+		['skills/ai-loop/SKILL.md'],
+		[],
+	]
+
+	it('with no review key matches the docs-only rule on every fixture', () => {
+		for (const files of fixtures) {
+			const today = files.length > 0 && isDocsOnly(files) ? 'both' : 'split'
+			expect(reviewTier(files)).toBe(today)
+			expect(reviewTier(files, { tier: 'docs-only', securityPaths: [] })).toBe(today)
+		}
+	})
+
+	it('risk: a test-only or plain source diff gets one combined reviewer', () => {
+		expect(reviewTier(['tests/a.test.ts'], risk)).toBe('both')
+		expect(reviewTier(['src/a.ts', 'tests/a.test.ts', 'README.md'], risk)).toBe('both')
+	})
+
+	it('risk: a sensitive path or securityPaths glob keeps the split', () => {
+		expect(reviewTier(['tests/a.test.ts', 'package.json'], risk)).toBe('split')
+		expect(reviewTier(['src/commands/setup.ts'], risk)).toBe('split')
+		expect(reviewTier(['src/lib/auth/token.ts'], risk)).toBe('split')
+	})
+
+	it('risk: an empty list fails closed to split', () => {
+		expect(reviewTier([], risk)).toBe('split')
+	})
+
+	it('treats the built-in sensitive paths as sensitive at any depth', () => {
+		for (const f of [
+			'skills/ai-loop/SKILL.md',
+			'.github/workflows/ci.yml',
+			'.github/actions/x/action.yml',
+			'.github/dependabot.yml',
+			'AGENTS.md',
+			'packages/x/CLAUDE.md',
+			'.npmrc',
+			'release.config.js',
+			'.changeset/config.json',
+			'package.json',
+			'packages/x/package.json',
+			'pnpm-lock.yaml',
+			'package-lock.json',
+			'yarn.lock',
+			'install.sh',
+			'a/b/run.sh',
+			'scripts/x.mjs',
+			'packages/x/scripts/y.ts',
+			'bin/repo-ai.js',
+			'Dockerfile',
+			'docker/Dockerfile.dev',
+			'.repo-ai.json',
+		])
+			expect(isSecuritySensitive(f)).toBe(true)
+		for (const f of ['src/a.ts', 'tests/a.test.ts', 'docs/x.md', 'src/binary.ts', 'src/shell.ts'])
+			expect(isSecuritySensitive(f)).toBe(false)
+	})
+})
+
+describe('globToRegExp (#421)', () => {
+	it('keeps * within a segment and lets ** span them', () => {
+		expect(globToRegExp('src/*.ts').test('src/a.ts')).toBe(true)
+		expect(globToRegExp('src/*.ts').test('src/a/b.ts')).toBe(false)
+		expect(globToRegExp('src/**').test('src/a/b.ts')).toBe(true)
+		expect(globToRegExp('**/auth/*.ts').test('auth/a.ts')).toBe(true)
+		expect(globToRegExp('**/auth/*.ts').test('x/y/auth/a.ts')).toBe(true)
+		expect(globToRegExp('a?.ts').test('ab.ts')).toBe(true)
+		expect(globToRegExp('a.ts').test('abts')).toBe(false)
 	})
 })
 

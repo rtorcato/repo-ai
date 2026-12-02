@@ -114,6 +114,27 @@
       "pattern": "^[^`\\r\\n]+$",
       "examples": ["pnpm verify", "npm test", "make check"],
       "description": "The command implementer and fixer agents run before pushing, and fix until it passes. Unset, they follow the pre-commit checks in the repo's CLAUDE.md or AGENTS.md. One line, no backticks: it is quoted into the agents' prompts."
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": ["docs-only", "risk"],
+          "default": "docs-only",
+          "description": "How `loop tier` and the tick choose reviewers. `docs-only`: one combined reviewer only for a docs-only diff, code + security for anything else. `risk`: one combined reviewer unless the diff touches a security-sensitive path (skills, workflows and actions, agent-instruction files, release config, package.json and lockfiles, *.sh, scripts/, bin/, Dockerfile*, .github/dependabot.yml, .repo-ai.json) or a securityPaths glob. An unknown value means docs-only."
+        },
+        "securityPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [["src/commands/setup*", "**/auth/**"]],
+          "description": "Under the risk tier, extra repo-relative path globs that keep the separate security reviewer, e.g. code that runs shell or gh commands or handles tokens. `**` spans directories; `*` and `?` stay within one."
+        }
+      },
+      "description": "Review tier rule (#421). Unset keeps today's docs-only rule. An empty or unreadable diff always gets the separate security reviewer."
     }
   }
 }

@@ -45,7 +45,33 @@ export interface RepoAiConfig {
 	ci?: boolean
 	/** The command implementers and fixers run before pushing (#361); unset means the repo's CLAUDE.md or AGENTS.md says. */
 	checkCommand?: string
+	/** Review tier rule and repo-specific security paths (#421); absent means the docs-only rule. */
+	review?: ReviewConfig
 	source: ConfigSource
+}
+
+/**
+ * `docs-only` (the default): one combined reviewer only for a docs-only diff.
+ * `risk`: one combined reviewer unless the diff touches a security-sensitive path (#421).
+ */
+export type ReviewTierRule = 'docs-only' | 'risk'
+
+export interface ReviewConfig {
+	tier: ReviewTierRule
+	/** Globs over repo-relative paths that also count as security-sensitive under `risk`. */
+	securityPaths: string[]
+}
+
+/** `review`, else nothing: an unknown tier falls back to `docs-only`, the stricter rule. */
+export function asReview(value: unknown): ReviewConfig | undefined {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+	const { tier, securityPaths } = value as Record<string, unknown>
+	return {
+		tier: tier === 'risk' ? 'risk' : 'docs-only',
+		securityPaths: Array.isArray(securityPaths)
+			? securityPaths.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
+			: [],
+	}
 }
 
 /**
@@ -136,6 +162,7 @@ export async function readConfig(dir: string): Promise<RepoAiConfig> {
 			ciWorkflow: asWorkflow(own.ciWorkflow),
 			ci: own.ci === false ? false : undefined,
 			checkCommand: asCommand(own.checkCommand),
+			review: asReview(own.review),
 			...Object.fromEntries(
 				Object.entries(LIMITS).map(([k, { min }]) => [k, asAtLeast(own[k], min)])
 			),

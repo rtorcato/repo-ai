@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import fs from 'fs-extra'
 import { describe, expect, it } from 'vitest'
-import { LIMITS, limit, readConfig } from '../../src/base/config.js'
+import { asReview, LIMITS, limit, readConfig } from '../../src/base/config.js'
 import { useTmpDir } from '../helpers/tmp-dir.js'
 
 const newTmpDir = useTmpDir()
@@ -150,5 +150,20 @@ describe('readConfig', () => {
 			autoMerge: false,
 			source: 'repo-ai.json',
 		})
+	})
+})
+
+describe('asReview (#421)', () => {
+	it('reads the risk tier and its string globs', () => {
+		expect(asReview({ tier: 'risk', securityPaths: ['src/auth/**', 3, ''] })).toEqual({
+			tier: 'risk',
+			securityPaths: ['src/auth/**'],
+		})
+	})
+
+	it('falls back to docs-only for an unknown tier, and to nothing for a non-object', () => {
+		expect(asReview({ tier: 'yolo' })).toEqual({ tier: 'docs-only', securityPaths: [] })
+		expect(asReview(undefined)).toBeUndefined()
+		expect(asReview(['risk'])).toBeUndefined()
 	})
 })

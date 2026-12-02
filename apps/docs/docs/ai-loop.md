@@ -363,6 +363,24 @@ both `ai-reviewing-*` labels and posts both verdicts. Anything else gets the
 `code` and `sec` reviewers separately. An unreadable diff fails closed to the
 split.
 
+That docs-only rule is the default. A repo can opt into a cheaper rule in
+`.repo-ai.json`:
+
+```json
+{ "review": { "tier": "risk", "securityPaths": ["src/commands/setup*", "**/auth/**"] } }
+```
+
+Under `"risk"`, a PR gets the combined reviewer unless it touches a
+security-sensitive path, so test-only and ordinary source changes skip the
+separate security review. The built-in sensitive paths are `skills/`,
+workflows and `.github/actions/`, agent-instruction files, release config,
+`package.json` and lockfiles, `*.sh`, `scripts/` and `bin/` at any depth,
+`Dockerfile*`, `.github/dependabot.yml` and `.repo-ai.json` itself.
+`securityPaths` adds repo-relative globs (`**` spans directories, `*` and `?`
+stay within one) for code that runs shell or `gh` commands or handles tokens.
+The rule is read from the main checkout, never the PR, and an empty or
+unreadable diff still fails closed to the split.
+
 Pass 4's Workflow drives this whole chain itself for the issue it just picked
 up — reviews, fix rounds and all — so a PR normally reaches Pass 1 already
 passed. Pass 3 is the recovery path: it only reviews or fixes a PR with no
