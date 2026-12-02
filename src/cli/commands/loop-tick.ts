@@ -511,8 +511,12 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 	}
 	const docsOnly = async (n: number) => isDocsOnly((await diffFiles(n)) ?? [])
 	// The opt-in QA arm (#424) runs only when `.repo-ai.json` enables it and the diff touches its paths.
-	const needsQa = async (n: number) =>
-		config.qa?.enabled === true && qaApplies(config.qa, (await diffFiles(n)) ?? [])
+	// Fails closed: an unreadable file list counts as applying, so `merge-ready` never skips QA on a read error.
+	const needsQa = async (n: number) => {
+		if (config.qa?.enabled !== true) return false
+		const files = await diffFiles(n)
+		return files === null || qaApplies(config.qa, files)
+	}
 
 	// Each release key at `ref`, as JSON text; `undefined` when the file is absent, `null` when unreadable.
 	const packageReleaseKeys = async (file: string, ref: string) => {
@@ -839,8 +843,14 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 			const spawn: Arm[] = []
 			let changes = false
 			const arms: Arm[] = (await needsQa(pr.number)) ? [...ARMS, 'qa'] : ARMS
+			// QA runs PR code (install and package scripts): only after both read-only arms passed, and only for the loop's own PRs.
+			const qaAllowed =
+				has('ai-ok-code') &&
+				has('ai-ok-sec') &&
+				sameLogin(pr.author?.login, env.agentUser || env.me)
 			for (const arm of arms) {
 				if (has(`ai-ok-${arm}`) || has(`ai-reviewing-${arm}`)) continue
+				if (arm === 'qa' && !qaAllowed) continue
 				const v = await runLoopVerdict(pr.number, { dir: root, arm, gh: options.gh })
 				if (v.error) errors.push(`verdict ${arm} on #${pr.number}: ${v.error}`)
 				else if (v.verdict) {

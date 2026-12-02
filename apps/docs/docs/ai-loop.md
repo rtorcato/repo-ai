@@ -867,3 +867,7 @@ By default both reviewers read the diff only. Set `qa` in `.repo-ai.json` to add
 ```
 
 When a PR touches `paths`, a QA agent builds the branch and runs `command` (or the documented getting-started steps) in a throwaway fixture repo with an empty `HOME`, `GIT_CONFIG_GLOBAL=/dev/null` and a minimal `PATH`. It posts a `<!-- ai-issue-loop:verdict:qa:<V> -->` review and sets `ai-ok-qa` or `ai-changes`. A PR the arm does not apply to is unaffected. The arm is off by default because it costs an extra agent per matching PR.
+
+:::warning The QA arm runs the PR's code
+It installs and runs the branch, so install and package scripts execute with the privileges of the account running the loop. `env -i` and an empty `HOME` only clear the environment; they do not stop code reading `~/.ssh` or the `gh` config by absolute path. The loop therefore spawns the arm only after both `ai-ok-code` and `ai-ok-sec`, and only for PRs authored by the loop's own account. Run the loop inside a sandbox or VM before enabling it on a repo that takes outside contributions. If the changed-file list cannot be read, the arm is treated as applying (`merge-ready` waits for `ai-ok-qa`).
+:::

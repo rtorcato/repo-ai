@@ -1388,13 +1388,27 @@ describe('runLoopTick', () => {
 				diffs: { 20: ['src/cli/a.ts'], 21: ['src/lib/b.ts'] },
 			}),
 		})
+		// QA never runs alongside the read-only arms: only once both have passed (#424).
 		expect(r.reviewsToSpawn).toEqual([
 			{ pr: 20, issue: 1, arm: 'code' },
 			{ pr: 20, issue: 1, arm: 'sec' },
-			{ pr: 20, issue: 1, arm: 'qa' },
 			{ pr: 21, issue: 2, arm: 'code' },
 			{ pr: 21, issue: 2, arm: 'sec' },
 		])
+		const after = await runLoopTick({
+			root,
+			env: {},
+			now: NOW,
+			gh: fakeGh({
+				wip: [1, 2],
+				prs: [
+					pr(20, 'ai-1-cli', ['ai-review', 'ai-ok-code', 'ai-ok-sec']),
+					pr(21, 'ai-2-lib', ['ai-review', 'ai-ok-code', 'ai-ok-sec']),
+				],
+				diffs: { 20: ['src/cli/a.ts'], 21: ['src/lib/b.ts'] },
+			}),
+		})
+		expect(after.reviewsToSpawn).toEqual([{ pr: 20, issue: 1, arm: 'qa' }])
 	})
 
 	it('says agents are idle when every PR waits on the human or CI (#181)', async () => {
