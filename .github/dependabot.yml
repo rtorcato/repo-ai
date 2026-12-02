@@ -50,3 +50,20 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+
+  # docker/Dockerfile, docker/dashboard.Dockerfile and docker/compose.yml.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: docker-compose
+    directory: /docker
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+      include: scope
