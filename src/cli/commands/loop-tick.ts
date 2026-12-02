@@ -10,7 +10,7 @@ import {
 	releaseStuckWarning,
 	runAttempt,
 } from '../../base/ci-runs.js'
-import { limit, qaApplies, readConfig } from '../../base/config.js'
+import { globToRegExp, limit, qaApplies, type ReviewConfig, readConfig } from '../../base/config.js'
 import { priorityRank } from '../../base/label-specs.js'
 import { releaseGated } from '../../base/release-gate.js'
 import { securityAlertWarning } from '../../base/security-alerts.js'
@@ -284,15 +284,49 @@ export function releaseConfigFiles(files: string[]): string[] {
 }
 
 /**
+ * Security-sensitive under the `risk` tier (#421), on top of {@link AGENT_INSTRUCTIONS} and
+ * {@link RELEASE_CONFIG}: skills, manifests and lockfiles, shell scripts, `scripts/` and `bin/`
+ * at any depth, Dockerfiles, Dependabot config, top-level `workflows/` (the Workflow scripts),
+ * `.husky/` hooks, `.pnpmfile.cjs`, `CODEOWNERS`, and `.repo-ai.json` itself, since it sets this tier.
+ * Case-insensitive, like {@link AGENT_INSTRUCTIONS}: a false match only costs a security review.
+ */
+const SECURITY_SENSITIVE =
+	/^(skills\/|workflows\/|\.github\/dependabot\.ya?ml$)|(^|\/)(scripts|bin|\.husky)\/|(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|[^/]*\.sh|Dockerfile[^/]*|\.pnpmfile\.c?js|CODEOWNERS|\.repo-ai\.json)$/i
+
+export function isSecuritySensitive(file: string, securityPaths: string[] = []): boolean {
+	return (
+		SECURITY_SENSITIVE.test(file) ||
+		RELEASE_CONFIG.test(file) ||
+		AGENT_INSTRUCTIONS.test(file) ||
+		securityPaths.some((g) => globToRegExp(g).test(file))
+	)
+}
+
+/**
+ * The review tier for a diff's files. `docs-only` (default): `both` only for {@link isDocsOnly}.
+ * `risk` (#421): `both` unless a file is {@link isSecuritySensitive}. Either way an empty list is `split`.
+ */
+export function reviewTier(files: string[], review?: ReviewConfig): 'both' | 'split' {
+	if (files.length === 0) return 'split'
+	if (review?.tier === 'risk')
+		return files.some((f) => isSecuritySensitive(f, review.securityPaths)) ? 'split' : 'both'
+	return isDocsOnly(files) ? 'both' : 'split'
+}
+
+/**
  * `loop tier <pr>` — the review tier from the PR's changed paths, never an agent's judgment (#241).
  * `both`: one combined reviewer. `split`: code + security, also on any failure.
+ * `.repo-ai.json`'s `review.tier` picks the rule (#421); it is read from `--dir`, never the PR.
  */
 export async function loopTierCommand(
 	pr: string,
 	options: { dir?: string; json?: boolean }
 ): Promise<void> {
-	const r = await realGhExec(['pr', 'diff', pr, '--name-only'], undefined, options.dir)
-	const tier = r.ok && isDocsOnly(r.stdout.split('\n').filter(Boolean)) ? 'both' : 'split'
+	const [r, config] = await Promise.all([
+		realGhExec(['pr', 'diff', pr, '--name-only'], undefined, options.dir),
+		readConfig(options.dir ?? process.cwd()),
+	])
+	const tier = r.ok ? reviewTier(r.stdout.split('\n').filter(Boolean), config.review) : 'split'
 	if (options.json) console.log(JSON.stringify({ pr: Number(pr), tier }))
 	else console.log(tier)
 	if (!r.ok) console.error(`gh pr diff failed, defaulting to split: ${r.stderr.trim()}`)
@@ -509,7 +543,9 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 		const r = await gh(['pr', 'diff', String(n), '--name-only'])
 		return r.ok ? r.stdout.split('\n').filter(Boolean) : null
 	}
-	const docsOnly = async (n: number) => isDocsOnly((await diffFiles(n)) ?? [])
+	// The tier rule comes from the main checkout's config, never the PR's (#421).
+	const combinedReview = async (n: number) =>
+		reviewTier((await diffFiles(n)) ?? [], config.review) === 'both'
 	// The opt-in QA arm (#424) runs only when `.repo-ai.json` enables it and the diff touches its paths.
 	// Fails closed: an unreadable file list counts as applying, so `merge-ready` never skips QA on a read error.
 	const needsQa = async (n: number) => {
@@ -863,7 +899,7 @@ export async function runLoopTick(options: LoopTickOptions = {}): Promise<LoopTi
 				!changes &&
 				spawn.length === arms.length &&
 				arms.length === ARMS.length &&
-				(await docsOnly(pr.number))
+				(await combinedReview(pr.number))
 			)
 				result.reviewsToSpawn.push({ pr: pr.number, issue, arm: 'both' })
 			else if (!changes)

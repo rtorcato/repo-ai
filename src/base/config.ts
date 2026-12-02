@@ -56,9 +56,35 @@ export interface RepoAiConfig {
 	worktreeRoot?: string
 	/** The command implementers and fixers run before pushing (#361); unset means the repo's CLAUDE.md or AGENTS.md says. */
 	checkCommand?: string
+	/** Review tier rule and repo-specific security paths (#421); absent means the docs-only rule. */
+	review?: ReviewConfig
 	/** Opt-in QA arm (#424); absent means off. */
 	qa?: QaConfig
 	source: ConfigSource
+}
+
+/**
+ * `docs-only` (the default): one combined reviewer only for a docs-only diff.
+ * `risk`: one combined reviewer unless the diff touches a security-sensitive path (#421).
+ */
+export type ReviewTierRule = 'docs-only' | 'risk'
+
+export interface ReviewConfig {
+	tier: ReviewTierRule
+	/** Globs over repo-relative paths that also count as security-sensitive under `risk`. */
+	securityPaths: string[]
+}
+
+/** `review`, else nothing: an unknown tier falls back to `docs-only`, the stricter rule. */
+export function asReview(value: unknown): ReviewConfig | undefined {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+	const { tier, securityPaths } = value as Record<string, unknown>
+	return {
+		tier: tier === 'risk' ? 'risk' : 'docs-only',
+		securityPaths: Array.isArray(securityPaths)
+			? securityPaths.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
+			: [],
+	}
 }
 
 /**
@@ -96,17 +122,21 @@ function asQa(value: unknown): QaConfig | undefined {
 	return { enabled: true, paths, command: asCommand(v.command) }
 }
 
-/** A glob (`**` crosses `/`, `*` does not) as an anchored regex. */
+/** A repo-relative path glob as a whole-path regex: `**` spans directories, `*` and `?` stay within one. */
 export function globToRegExp(glob: string): RegExp {
-	const re = glob
-		.split('**')
-		.map((part) =>
-			part
-				.split('*')
-				.map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-				.join('[^/]*')
-		)
-		.join('.*')
+	let re = ''
+	for (let i = 0; i < glob.length; i++) {
+		const c = glob[i] as string
+		if (c === '*' && glob[i + 1] === '*') {
+			i++
+			if (glob[i + 1] === '/') {
+				i++
+				re += '(?:.*/)?'
+			} else re += '.*'
+		} else if (c === '*') re += '[^/]*'
+		else if (c === '?') re += '[^/]'
+		else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+	}
 	return new RegExp(`^${re}$`)
 }
 
@@ -179,6 +209,7 @@ export async function readConfig(dir: string): Promise<RepoAiConfig> {
 			ciWorkflow: asWorkflow(own.ciWorkflow),
 			ci: own.ci === false ? false : undefined,
 			checkCommand: asCommand(own.checkCommand),
+			review: asReview(own.review),
 			worktreeRoot: asCommand(own.worktreeRoot),
 			qa: asQa(own.qa),
 			...Object.fromEntries(

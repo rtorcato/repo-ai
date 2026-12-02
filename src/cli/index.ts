@@ -246,7 +246,9 @@ loop
 
 loop
 	.command('tier <pr>')
-	.description('🪜 Choose the review tier from the PR diff: both (docs-only) or split')
+	.description(
+		'🪜 Choose the review tier from the PR diff: both (docs-only, or off sensitive paths under review.tier risk) or split'
+	)
 	.option('-d, --dir <path>', 'Directory to resolve the GitHub repo from', process.cwd())
 	.option('--json', 'Emit machine-readable JSON output')
 	.action(loopTierCommand)

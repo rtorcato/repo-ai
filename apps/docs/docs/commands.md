@@ -48,7 +48,7 @@ The skills call these; you rarely need them directly.
 | `loop reap` | Report agents stalled past 45 minutes and what to do about each. |
 | `loop comment <pr>` | Upsert the loop's one decision-marker comment on a PR. |
 | `loop verdict <pr>` | Read a reviewer's verdict marker for the PR's current head. |
-| `loop tier <pr>` | Choose the review tier from the PR's changed paths: `both` (docs-only — one combined reviewer) or `split` (`code` + `sec`). Fails closed to `split`. |
+| `loop tier <pr>` | Choose the review tier from the PR's changed paths: `both` (docs-only — one combined reviewer) or `split` (`code` + `sec`). `.repo-ai.json`'s `review.tier: "risk"` gives `both` to any diff off the security-sensitive paths. Fails closed to `split`. |
 
 ## Skills
 
