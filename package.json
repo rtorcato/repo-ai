@@ -27,7 +27,9 @@
 		"typecheck": "tsc --noEmit --project tsconfig.build.json",
 		"test": "vitest",
 		"verify": "pnpm run check && pnpm run typecheck && pnpm test --run && pnpm run build",
-		"prepare": "is-ci || husky"
+		"prepare": "is-ci || husky",
+		"prepack": "node scripts/strip-prepare.mjs strip",
+		"postpack": "node scripts/strip-prepare.mjs restore"
 	},
 	"dependencies": {
 		"chalk": "^6.0.1",
