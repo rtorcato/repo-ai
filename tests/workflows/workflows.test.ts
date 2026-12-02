@@ -435,6 +435,7 @@ describe('ai-loop-pickup', () => {
 			'Review verify:#1:r1',
 		])
 		expect(prompts[4]).toContain('--add-label ai-fixing')
+		expect(prompts[4]).toContain('--remove-label ai-ok-qa')
 		expect(prompts[4]).toContain('git -C "/w"')
 		expect(value).toMatchObject({ issues: [{ issue: 1, pr: 10, fixRounds: 1 }] })
 	})

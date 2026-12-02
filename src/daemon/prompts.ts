@@ -124,7 +124,7 @@ export function fixPrompt(t: {
 	defaultBranch: string
 	conflicts: boolean
 }): string {
-	const relabel = `gh pr edit ${t.pr} --add-label ai-review --remove-label ai-changes --remove-label ai-conflicts --remove-label ai-fixing --remove-label ai-ok-code --remove-label ai-ok-sec --remove-label ai-notes --remove-label merge-ready`
+	const relabel = `gh pr edit ${t.pr} --add-label ai-review --remove-label ai-changes --remove-label ai-conflicts --remove-label ai-fixing --remove-label ai-ok-code --remove-label ai-ok-sec --remove-label ai-ok-qa --remove-label ai-notes --remove-label merge-ready`
 	const task = t.conflicts
 		? `The PR conflicts with ${t.defaultBranch}. \`git fetch origin\`, then fingerprint the PR's own diff:
 \`git diff -U0 origin/${t.defaultBranch}...HEAD | grep -v -e '^@@' -e '^index ' | shasum\`.
