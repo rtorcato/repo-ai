@@ -359,6 +359,63 @@ describe('ai-loop-pickup', () => {
 		issues: [issue(1)],
 	}
 
+	describe('opt-in QA arm (#476)', () => {
+		const tierQa = { tier: 'split', qa: true, qaCommand: 'pnpm test:e2e' }
+		const verifyAll = (qa: string) => () => ({
+			verdicts: [
+				{ arm: 'code', verdict: 'PASS' },
+				{ arm: 'sec', verdict: 'PASS' },
+				{ arm: 'qa', verdict: qa },
+			],
+		})
+		const reply = (tier: unknown) => (label: string) =>
+			label === 'impl:#1' ? { pr: 10 } : label.startsWith('tier:') ? tier : { passed: true }
+
+		it('spawns the QA reviewer after code and sec pass, with qa.command in its prompt', async () => {
+			const { value, spawned, prompts } = await run(
+				'ai-loop-pickup',
+				one,
+				reply(tierQa),
+				undefined,
+				verifyAll('PASS')
+			)
+			expect(spawned.map((s) => s.label)).toEqual([
+				'impl:#1',
+				'code-reviewer:#1',
+				'security-expert:#1',
+				'verify:#1',
+				'qa:#1',
+				'verify:#1',
+			])
+			const p = prompts.find((x) => x.includes('verdict:qa:')) ?? ''
+			expect(p).toContain('ai-ok-qa')
+			expect(p).toContain('ai-reviewing-qa')
+			expect(p).toContain('`pnpm test:e2e`')
+			expect(p).toContain('--body-file <dir>/review-10-qa.md')
+			expect(
+				(value as { issues: { reviews: { arm: string }[] }[] }).issues[0]?.reviews.map((r) => r.arm)
+			).toEqual(['code', 'sec', 'qa'])
+		})
+
+		it('spawns no QA reviewer when the arm does not apply, or the CLI reports nothing', async () => {
+			for (const tier of [{ tier: 'split', qa: false }, { tier: 'split' }]) {
+				const { spawned } = await run('ai-loop-pickup', one, reply(tier))
+				expect(spawned.some((s) => s.label.startsWith('qa:'))).toBe(false)
+			}
+		})
+
+		it('runs no QA when a read-only arm asked for changes', async () => {
+			const { spawned } = await run('ai-loop-pickup', { ...one, maxFixRounds: 0 }, (label) =>
+				label === 'impl:#1'
+					? { pr: 10 }
+					: label.startsWith('tier:')
+						? tierQa
+						: { passed: !label.startsWith('security-expert') }
+			)
+			expect(spawned.some((s) => s.label.startsWith('qa:'))).toBe(false)
+		})
+	})
+
 	it('runs a fixer on CHANGES, then re-reviews the new head with both arms', async () => {
 		const { value, spawned, prompts } = await run('ai-loop-pickup', one, (label) =>
 			label === 'impl:#1'

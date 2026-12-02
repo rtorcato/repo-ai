@@ -317,6 +317,7 @@ export function reviewTier(files: string[], review?: ReviewConfig): 'both' | 'sp
  * `loop tier <pr>` — the review tier from the PR's changed paths, never an agent's judgment (#241).
  * `both`: one combined reviewer. `split`: code + security, also on any failure.
  * `.repo-ai.json`'s `review.tier` picks the rule (#421); it is read from `--dir`, never the PR.
+ * `--json` also reports `qa` (the opt-in QA arm applies to this diff, #476) and its `qaCommand`.
  */
 export async function loopTierCommand(
 	pr: string,
@@ -326,8 +327,19 @@ export async function loopTierCommand(
 		realGhExec(['pr', 'diff', pr, '--name-only'], undefined, options.dir),
 		readConfig(options.dir ?? process.cwd()),
 	])
-	const tier = r.ok ? reviewTier(r.stdout.split('\n').filter(Boolean), config.review) : 'split'
-	if (options.json) console.log(JSON.stringify({ pr: Number(pr), tier }))
+	const files = r.ok ? r.stdout.split('\n').filter(Boolean) : null
+	const tier = files ? reviewTier(files, config.review) : 'split'
+	// The opt-in QA arm (#476): same rule as the tick's `needsQa`, failing closed on an unreadable diff.
+	const qa = config.qa?.enabled === true && (files === null || qaApplies(config.qa, files))
+	if (options.json)
+		console.log(
+			JSON.stringify({
+				pr: Number(pr),
+				tier,
+				qa,
+				qaCommand: qa ? (config.qa?.command ?? null) : null,
+			})
+		)
 	else console.log(tier)
 	if (!r.ok) console.error(`gh pr diff failed, defaulting to split: ${r.stderr.trim()}`)
 }

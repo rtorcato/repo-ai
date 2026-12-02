@@ -82,6 +82,8 @@ export function reviewPrompt(t: {
 	pr: number
 	issue: number | null
 	arm: Arm
+	/** `qa.command` from `.repo-ai.json`; only used by the `qa` arm (#476). */
+	qaCommand?: string | null
 }): string {
 	const arms = t.arm === 'both' ? ['code', 'sec'] : [t.arm]
 	const claims = arms.map((a) => `--remove-label ai-reviewing-${a}`).join(' ')
@@ -92,7 +94,7 @@ export function reviewPrompt(t: {
 			: ''
 	}. Do not explore the repository; read CLAUDE.md only if the diff touches a rule it states.
 
-Judge ${LENS[t.arm]}. That is the checklist to run, not an outline to write up.
+Judge ${LENS[t.arm]}${t.arm === 'qa' ? (t.qaCommand ? `. The QA command to run in the fixture is \`${t.qaCommand}\`` : '. No QA command is configured: run the documented getting-started steps') : ''}. That is the checklist to run, not an outline to write up.
 
 Write the body to a file (e.g. \`/tmp/review-${t.pr}-${t.arm}.md\`) and post it with exactly
 \`gh pr review ${t.pr} --comment --body-file <that file>\` — never --approve, never \`gh pr comment\`.
