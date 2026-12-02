@@ -10,6 +10,15 @@ import { LOGIN } from './agent-user.js'
 export const CONFIG_FILE = '.repo-ai.json'
 export type ConfigSource = 'repo-ai.json' | 'none'
 
+/** The opt-in QA review arm (#424): runs the PR in a clean fixture when it touches `paths`. */
+export interface QaConfig {
+	enabled: boolean
+	/** Globs (`*`, `**`) matched against the PR's changed files; the arm runs only when one matches. */
+	paths: string[]
+	/** The command the QA agent runs in the fixture repo; unset means the documented getting-started steps. */
+	command?: string
+}
+
 export interface RepoAiConfig {
 	agentUser?: string
 	/** Overrides the owner-based default in `loop env`'s `humanUser` (#162) — needed on an organisation-owned repo, which has no owner user to fall back to. */
@@ -45,6 +54,8 @@ export interface RepoAiConfig {
 	ci?: boolean
 	/** The command implementers and fixers run before pushing (#361); unset means the repo's CLAUDE.md or AGENTS.md says. */
 	checkCommand?: string
+	/** Opt-in QA arm (#424); absent means off. */
+	qa?: QaConfig
 	source: ConfigSource
 }
 
@@ -72,6 +83,36 @@ function asCommand(value: unknown): string | undefined {
 	return typeof value === 'string' && /^[^`\r\n]{1,200}$/.test(value.trim())
 		? value.trim()
 		: undefined
+}
+
+/** `qa` as written in `.repo-ai.json`: only an enabled arm with at least one path glob counts. */
+function asQa(value: unknown): QaConfig | undefined {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+	const v = value as Record<string, unknown>
+	const paths = asSkillList(v.paths)?.filter((p) => /^[^`\r\n]{1,200}$/.test(p))
+	if (v.enabled !== true || !paths?.length) return undefined
+	return { enabled: true, paths, command: asCommand(v.command) }
+}
+
+/** A glob (`**` crosses `/`, `*` does not) as an anchored regex. */
+export function globToRegExp(glob: string): RegExp {
+	const re = glob
+		.split('**')
+		.map((part) =>
+			part
+				.split('*')
+				.map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+				.join('[^/]*')
+		)
+		.join('.*')
+	return new RegExp(`^${re}$`)
+}
+
+/** Whether the QA arm runs for a PR touching `files`. */
+export function qaApplies(qa: QaConfig | undefined, files: string[]): boolean {
+	if (!qa?.enabled) return false
+	const res = qa.paths.map(globToRegExp)
+	return files.some((f) => res.some((r) => r.test(f)))
 }
 
 export const DEFAULT_POLL_SECONDS = 180
@@ -136,6 +177,7 @@ export async function readConfig(dir: string): Promise<RepoAiConfig> {
 			ciWorkflow: asWorkflow(own.ciWorkflow),
 			ci: own.ci === false ? false : undefined,
 			checkCommand: asCommand(own.checkCommand),
+			qa: asQa(own.qa),
 			...Object.fromEntries(
 				Object.entries(LIMITS).map(([k, { min }]) => [k, asAtLeast(own[k], min)])
 			),

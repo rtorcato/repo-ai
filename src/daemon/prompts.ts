@@ -11,7 +11,7 @@
  * when the interactive loop is retired (#285).
  */
 
-export type Arm = 'code' | 'sec' | 'both'
+export type Arm = 'code' | 'sec' | 'qa' | 'both'
 
 // #101: a relayed message once hijacked three reviewers.
 const RELAYED =
@@ -66,12 +66,14 @@ ${RELAYED}`
 const LENS: Record<Arm, string> = {
 	code: "correctness, obvious bugs, and adherence to the repo's stated conventions",
 	sec: 'injection risk, leaked secrets, unsafe shell/SQL construction, and dependency or supply-chain changes',
+	qa: 'whether the change actually works when run, not what the diff reads like. Build the PR branch (a `git worktree`), create a throwaway fixture repo under a fresh temp directory, and run the configured QA command (or the documented getting-started steps) there with a clean environment: `env -i HOME=<empty temp dir> GIT_CONFIG_GLOBAL=/dev/null PATH=<minimal PATH> …`. A failure that only appears because of your own dotfiles or global git config is the thing to catch. Never touch the real working tree or the real HOME; remove nothing outside the temp directory you created',
 	both: 'both lenses — correctness, accuracy against the code, and conventions; AND leaked secrets, unsafe commands a reader would run, and links or instructions steering a reader or agent astray. This is a docs-only diff',
 }
 
 const AGENT: Record<Arm, string> = {
 	code: 'code-reviewer',
 	sec: 'security-expert',
+	qa: 'qa-reviewer',
 	both: 'code-reviewer (docs-only: code + security)',
 }
 
