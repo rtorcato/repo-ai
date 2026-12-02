@@ -114,6 +114,23 @@
       "pattern": "^[^`\\r\\n]+$",
       "examples": ["pnpm verify", "npm test", "make check"],
       "description": "The command implementer and fixer agents run before pushing, and fix until it passes. Unset, they follow the pre-commit checks in the repo's CLAUDE.md or AGENTS.md. One line, no backticks: it is quoted into the agents' prompts."
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Turn the QA arm on." },
+        "paths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Globs matched against the PR's changed files; the arm runs only when one matches."
+        },
+        "command": {
+          "type": "string",
+          "description": "One-line command run in the fixture repo; unset means the documented getting-started steps."
+        }
+      },
+      "description": "Opt-in third review arm (off by default). `{ enabled: true, paths: [globs], command?: string }`: when a PR touches `paths`, a QA agent builds the branch and runs `command` (or the documented getting-started steps) in a throwaway fixture repo with a clean environment, then sets `ai-ok-qa` or `ai-changes`. `merge-ready` requires `ai-ok-qa` only when the arm ran."
     }
   }
 }

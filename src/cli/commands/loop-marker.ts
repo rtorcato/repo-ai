@@ -169,7 +169,8 @@ export async function runLoopVerdict(
 		error,
 	})
 	if (n === null) return fail(`not a PR number: ${pr}`)
-	if (arm !== 'code' && arm !== 'sec') return fail(`--arm must be code or sec, got ${arm}`)
+	if (arm !== 'code' && arm !== 'sec' && arm !== 'qa')
+		return fail(`--arm must be code, sec or qa, got ${arm}`)
 	const target = await resolveTarget(options.dir, options.gh)
 	if (typeof target === 'string') return fail(target)
 	const { ownerRepo, me, gh } = target

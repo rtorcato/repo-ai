@@ -240,6 +240,7 @@ Hover a chip for its description. The colours come from the same table `doctor` 
 | `ai-reviewing-sec` | PR | `security-expert` claimed and running. Cleared with its verdict. |
 | `ai-ok-code` | PR | `code-reviewer` passed. In-flight only — the handoff strips it. |
 | `ai-ok-sec` | PR | `security-expert` passed. In-flight only — the handoff strips it. |
+| `ai-reviewing-qa` / `ai-ok-qa` | PR | The opt-in QA arm: claimed / passed. Exists only when `.repo-ai.json` sets `qa.enabled` and the PR touches `qa.paths`; `merge-ready` then requires `ai-ok-qa` too. |
 | `ai-changes` | PR | A reviewer requested changes, or Pass 1 sent the PR back: a required check failed, or the PR is `BLOCKED` while a check is not green. On a PR opened by hand, with no loop worktree, it waits for you instead of a fixer. |
 | `ai-conflicts` | PR | Pass 1 sent the PR back `DIRTY` — it conflicts with the default branch. A fixer merges the default branch in; this never counts toward the 2-fix-round cap. |
 | `ai-fixing` | PR | Fix-round implementer claimed and running. Cleared with its push. |
@@ -856,3 +857,17 @@ instructions**. See [Public-Repo Issue Safety](https://docs.torcato.dev/repo-too
 for the full standard.
 
 GitHub only — the loop is built on `gh` and has no GitLab path.
+
+## Opt-in QA arm
+
+By default both reviewers read the diff only. Set `qa` in `.repo-ai.json` to add a third arm that runs the change:
+
+```json
+{ "qa": { "enabled": true, "paths": ["src/cli/**"], "command": "pnpm test:smoke" } }
+```
+
+When a PR touches `paths`, a QA agent builds the branch and runs `command` (or the documented getting-started steps) in a throwaway fixture repo with an empty `HOME`, `GIT_CONFIG_GLOBAL=/dev/null` and a minimal `PATH`. It posts a `<!-- ai-issue-loop:verdict:qa:<V> -->` review and sets `ai-ok-qa` or `ai-changes`. A PR the arm does not apply to is unaffected. The arm is off by default because it costs an extra agent per matching PR.
+
+:::warning The QA arm runs the PR's code
+It installs and runs the branch, so install and package scripts execute with the privileges of the account running the loop. `env -i` and an empty `HOME` only clear the environment; they do not stop code reading `~/.ssh` or the `gh` config by absolute path. The loop therefore spawns the arm only after both `ai-ok-code` and `ai-ok-sec`, and only for PRs authored by the loop's own account. Run the loop inside a sandbox or VM before enabling it on a repo that takes outside contributions. If the changed-file list cannot be read, the arm is treated as applying (`merge-ready` waits for `ai-ok-qa`).
+:::
