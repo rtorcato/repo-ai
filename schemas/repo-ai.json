@@ -136,6 +136,10 @@
       },
       "description": "Review tier rule (#421). Unset keeps today's docs-only rule. An empty or unreadable diff always gets the separate security reviewer."
     },
+    "worktreeRoot": {
+      "type": "string",
+      "description": "Directory that holds the ai-* worktrees; `{repo}` becomes the checkout's directory name, a relative path is resolved against the checkout. `$AI_LOOP_WORKTREE_ROOT` and `--worktree-root` override it. Unset means the sibling `<repo>-worktrees`."
+    },
     "qa": {
       "type": "object",
       "additionalProperties": false,
