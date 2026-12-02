@@ -34,7 +34,6 @@ jobs:
           fetch-depth: 0
       - id: diff
         env:
-          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -200,16 +199,51 @@ jobs:
           DOCKERFILE: ${{ matrix.image == 'dashboard' && 'docker/dashboard.Dockerfile' || 'docker/Dockerfile' }}
         run: docker build --file "$DOCKERFILE" .
 
+  # A PR that changes what ships to npm must carry a changeset, or the change
+  # never reaches a Version Packages PR. The published files are package.json's
+  # `files`: dist (built from src/), skills/, workflows/, schemas/, statusline/,
+  # README.md and AGENTS.md. A PR whose title type releases nothing (docs,
+  # chore, ci, ...) is exempt, as is the Version Packages PR itself.
+  changeset:
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if printf '%s' "$PR_TITLE" | grep -Eq '^(docs|chore|ci|test|build|style|refactor)(\([^)]*\))?!?:'; then
+            echo "Skipped: the PR title's type releases nothing"
+            exit 0
+          fi
+          if ! git diff --name-only "$BASE...$HEAD" | grep -Eq '^(src|skills|workflows|schemas|statusline)/|^(README|AGENTS)\.md$'; then
+            echo "No published file changed"
+            exit 0
+          fi
+          if git diff --name-only --diff-filter=A "$BASE...$HEAD" -- '.changeset/*.md' | grep -qv '^\.changeset/README\.md$'; then
+            echo "Changeset found"
+            exit 0
+          fi
+          echo "::error::This PR changes published files but adds no changeset. Run 'pnpm changeset' and commit the file, or 'pnpm changeset --empty' if it releases nothing."
+          exit 1
+
   # The required status check. Branch protection names only `ci`, so this one
   # job stands for every matrix leg: it fails unless all of them succeeded,
   # including when one was cancelled — and skipped, unless the skip was earned.
+  # `changeset` must succeed or be skipped: it has no `needs`, so it is skipped
+  # only by its own `if` (not a PR, or the Version Packages PR).
   # Passes only when `changes` succeeded AND either it found a docs-only PR
   # (code == 'false') or both `test` and `docker` succeeded. A failed or
   # cancelled `changes`, or a cancelled/failed/skipped `test` or `docker` on a
   # code change, fails `ci`: a skipped required check counts as passing, so
   # the skip must never be a side effect of something going wrong.
   ci:
-    needs: [changes, test, docker]
+    needs: [changes, test, docker, changeset]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -218,6 +252,8 @@ jobs:
           CODE: ${{ needs.changes.outputs.code }}
           TEST: ${{ needs.test.result }}
           DOCKER: ${{ needs.docker.result }}
+          CHANGESET: ${{ needs.changeset.result }}
         run: |
-          echo "changes=$CHANGES code=$CODE test=$TEST docker=$DOCKER"
+          echo "changes=$CHANGES code=$CODE test=$TEST docker=$DOCKER changeset=$CHANGESET"
+          { test "$CHANGESET" = success || test "$CHANGESET" = skipped; } || exit 1
           test "$CHANGES" = success && { test "$CODE" = false || { test "$TEST" = success && test "$DOCKER" = success; }; }

@@ -1,0 +1,3 @@
+{
+	"extends": ["@rtorcato/repo-tooling/typescript/base", "./tsconfig.build.json"]
+}
