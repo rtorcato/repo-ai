@@ -888,6 +888,8 @@ By default both reviewers read the diff only. Set `qa` in `.repo-ai.json` to add
 { "qa": { "enabled": true, "paths": ["src/cli/**"], "command": "pnpm test:smoke" } }
 ```
 
+Turn `qa.enabled` on only in repos where you trust whoever authors and reviews the PRs: the arm runs the PR's code on the loop's machine, so an untrusted PR gets to run its scripts there.
+
 When a PR touches `paths`, a QA agent builds the branch and runs `command` (or the documented getting-started steps) in a throwaway fixture repo with an empty `HOME`, `GIT_CONFIG_GLOBAL=/dev/null` and a minimal `PATH`. It posts a `<!-- ai-issue-loop:verdict:qa:<V> -->` review and sets `ai-ok-qa` or `ai-changes`. A PR the arm does not apply to is unaffected. The arm is off by default because it costs an extra agent per matching PR.
 
 :::warning The QA arm runs the PR's code
