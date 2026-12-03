@@ -104,6 +104,30 @@ describe('tickRepo', () => {
 		expect(events).toContain('12 queued implement')
 	})
 
+	it('hands qa.command from the repo config to the qa review prompt only (#479)', async () => {
+		const { d } = deps({
+			apply: async () =>
+				applied({
+					claimed: {
+						reviews: [
+							{ pr: 9, issue: 5, arm: 'code' },
+							{ pr: 9, issue: 5, arm: 'qa' },
+						],
+						fixes: [],
+						pickups: [],
+					},
+				}),
+		})
+		await fs.writeJson(join(rootFor(d.reposDir, 'o/r'), '.repo-ai.json'), {
+			qa: { enabled: true, paths: ['src/**'], command: 'pnpm qa:smoke' },
+		})
+		await tickRepo(repo, d)
+		const prompt = (label: string) =>
+			[...d.queue.tasks.values()].find((t) => t.label === label)?.prompt ?? ''
+		expect(prompt('review:qa')).toContain('pnpm qa:smoke')
+		expect(prompt('review:code')).not.toContain('pnpm qa:smoke')
+	})
+
 	it('counts the PRs GitHub says merged today', async () => {
 		const { d } = deps({
 			gh: async (args) => ({
