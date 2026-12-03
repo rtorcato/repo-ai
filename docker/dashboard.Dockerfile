@@ -2,7 +2,7 @@
 # Build from the repo root:  docker build -f docker/dashboard.Dockerfile .
 
 # ── build ────────────────────────────────────────────────────────────────────
-FROM node:24-slim AS build
+FROM node:25-slim AS build
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -14,7 +14,7 @@ COPY apps/dashboard apps/dashboard
 RUN pnpm --filter @rtorcato/repo-ai-dashboard build
 
 # ── runtime: Nitro's self-contained server output ────────────────────────────
-FROM node:24-slim
+FROM node:25-slim
 WORKDIR /app
 COPY --from=build --chown=node:node /src/apps/dashboard/.output ./.output
 USER node

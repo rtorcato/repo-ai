@@ -2,7 +2,7 @@
 # Build from the repo root:  docker compose -f docker/compose.yml up --build
 
 # ── build: compile and pack this checkout ────────────────────────────────────
-FROM node:24-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6 AS build
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS build
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -13,7 +13,7 @@ COPY . .
 RUN pnpm run build && mkdir /out && npm pack --ignore-scripts --pack-destination /out
 
 # ── runtime: node, git, gh, the agent CLIs (Claude Code, Codex, Gemini), repo-ai
-FROM node:24-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 ARG CLAUDE_CODE_VERSION=2.1.292
 ARG CODEX_VERSION=0.160.0
 ARG GEMINI_CLI_VERSION=0.62.0
