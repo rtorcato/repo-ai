@@ -1,5 +1,18 @@
 # @rtorcato/repo-ai
 
+## 3.13.0
+
+### Minor Changes
+
+- da59949: Add an opt-in QA review arm (#424). Set `qa: { enabled, paths, command }` in `.repo-ai.json`: a PR touching `paths` gets a third reviewer that runs the change in a throwaway fixture repo with a clean environment and sets `ai-ok-qa` or `ai-changes`; `merge-ready` then requires `ai-ok-qa`. Off by default.
+- 73e8d23: The `ai-loop-pickup` workflow now spawns the opt-in QA arm (#476). `loop tier --json` also reports `qa` and `qaCommand` from `.repo-ai.json`; when the arm applies, the workflow runs the QA reviewer only after code and security passed, passes `qa.command` into its prompt, and re-reviews on `ai-ok-qa` like the other arms. `reviewPrompt` takes an optional `qaCommand`.
+- 56f6b07: `loop tier` and the tick's combined-reviewer path gain an opt-in `review.tier: "risk"` in `.repo-ai.json`: a PR gets one combined reviewer unless it touches a security-sensitive path or a `review.securityPaths` glob. The default `docs-only` rule is unchanged.
+- 31776a7: Add `worktreeRoot` to `.repo-ai.json` (#441): where `loop worktree`, `guard`, `cleanup`, `reap` and the ai-loop skill put ai-* worktrees, with `{repo}` for the checkout name. `$AI_LOOP_WORKTREE_ROOT` and `--worktree-root` still win; unset keeps the sibling `<repo>-worktrees`.
+
+### Patch Changes
+
+- dd66e65: Strip the dev-only `prepare` script from the published manifest (prepack/postpack), so installing the package no longer prints an install-scripts warning.
+
 ## 3.12.0
 
 ### Minor Changes
