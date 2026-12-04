@@ -182,8 +182,8 @@ importers:
         specifier: ^6.4.0
         version: 6.4.0(@biomejs/biome@2.6.9)(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.4)(typescript@7.0.2))(@commitlint/config-conventional@21.2.4)(@commitlint/types@21.2.3)(@types/node@26.6.11)(conventional-changelog-conventionalcommits@10.4.1)(prettier@3.9.10)(tslib@2.8.1)(typescript@7.0.2)(vitest@5.1.2(@types/node@26.6.11)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
       '@rtorcato/shared-docs':
-        specifier: ^1.20.0
-        version: 1.20.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^1.21.0
+        version: 1.21.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.0
@@ -845,10 +845,6 @@ packages:
 
   '@babel/runtime@7.29.15':
     resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/runtime@7.29.7':
-    resolution: {integrity: sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.29.7':
@@ -3356,8 +3352,8 @@ packages:
       vitest:
         optional: true
 
-  '@rtorcato/shared-docs@1.20.0':
-    resolution: {integrity: sha512-4deL2m3I1oFe4Zpud7iC2K4AHQOjxU4nPceXFM6y3OJLVw+P/aDWz1qoHgUqNDLqtim7F8QKKmG0rrGt7PGRkQ==}
+  '@rtorcato/shared-docs@1.21.0':
+    resolution: {integrity: sha512-oFX2T05PT6EX96oV77q8OvhENbBR21hFmRfPASaiShxttyU/h4BBZCvMft1j43RBG1/N0fKOqlppR1YWWsvmiA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -9546,8 +9542,6 @@ snapshots:
 
   '@babel/runtime@7.29.15': {}
 
-  '@babel/runtime@7.29.7': {}
-
   '@babel/template@7.29.7':
     dependencies:
       '@babel/code-frame': 7.29.7
@@ -10221,7 +10215,7 @@ snapshots:
       '@babel/preset-env': 7.29.7(@babel/core@7.29.7)
       '@babel/preset-react': 7.29.7(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7)
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.15
       '@babel/traverse': 7.29.8
       '@docusaurus/logger': 3.10.2
       '@docusaurus/utils': 3.10.2(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.33))(html-minifier-terser@7.2.0)(postcss@8.5.33)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -12949,7 +12943,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@rtorcato/shared-docs@1.20.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@rtorcato/shared-docs@1.21.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     optionalDependencies:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
@@ -17522,7 +17516,7 @@ snapshots:
 
   react-loadable-ssr-addon-v5-slorber@1.0.3(@docusaurus/react-loadable@6.0.0(react@19.3.0))(webpack@5.111.1(postcss@8.5.33)):
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.15
       react-loadable: '@docusaurus/react-loadable@6.0.0(react@19.3.0)'
       webpack: 5.111.1(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.33))(html-minifier-terser@7.2.0)(postcss@8.5.33)
 
@@ -17547,13 +17541,13 @@ snapshots:
 
   react-router-config@5.1.1(react-router@5.3.4(react@19.3.0))(react@19.3.0):
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.15
       react: 19.3.0
       react-router: 5.3.4(react@19.3.0)
 
   react-router-dom@5.3.4(react@19.3.0):
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.15
       history: 4.10.1
       loose-envify: 1.4.0
       prop-types: 15.8.1
@@ -17564,7 +17558,7 @@ snapshots:
 
   react-router@5.3.4(react@19.3.0):
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.15
       history: 4.10.1
       hoist-non-react-statics: 3.3.2
       loose-envify: 1.4.0
