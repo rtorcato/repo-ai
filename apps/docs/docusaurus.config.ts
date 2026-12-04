@@ -1,20 +1,43 @@
+import { readFileSync } from 'node:fs'
 import type * as Preset from '@docusaurus/preset-classic'
 import type { Config } from '@docusaurus/types'
-import { footerCopyright, GITHUB_PROFILE, projectFamilyItems } from '@rtorcato/shared-docs'
+import {
+	footerAbout,
+	footerCopyright,
+	GITHUB_PROFILE,
+	projectFamilyItems,
+	versionChip,
+} from '@rtorcato/shared-docs'
+import { fetchMonthlyDownloads } from '@rtorcato/shared-docs/npm'
 import { themes as prismThemes } from 'prism-react-renderer'
 
 // The @rtorcato family, from the shared single source of truth — a navbar
 // "Projects" dropdown and a footer column, as on every sibling site.
 const PROJECT_FAMILY = projectFamilyItems()
 
-const config: Config = {
+// The published package's version, for the navbar chip and the intro's meta pills.
+const { version: PACKAGE_VERSION } = JSON.parse(
+	readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+) as { version: string }
+
+// The html-valued helpers (version chip, footer about) bypass Docusaurus's link
+// rewriting, so they need the base URL spelled out.
+const BASE_URL = '/repo-ai/'
+
+const config = async (): Promise<Config> => ({
 	title: 'repo-ai',
 	tagline:
 		'Turns ai-ready GitHub issues into reviewed PRs — one worktree per issue, two agent reviewers.',
 	favicon: 'img/favicon.svg',
 
 	url: 'https://docs.torcato.dev',
-	baseUrl: '/repo-ai/',
+	baseUrl: BASE_URL,
+
+	// Build-time npm figure for the intro's downloads pill; null (pill hidden) on any failure.
+	customFields: {
+		version: PACKAGE_VERSION,
+		downloads: await fetchMonthlyDownloads('@rtorcato/repo-ai'),
+	},
 
 	organizationName: 'rtorcato',
 	projectName: 'repo-ai',
@@ -49,6 +72,7 @@ const config: Config = {
 					sidebarPath: './sidebars.ts',
 					routeBasePath: '/docs',
 					editUrl: 'https://github.com/rtorcato/repo-ai/edit/main/apps/docs/',
+					showLastUpdateTime: true,
 				},
 				blog: false,
 				theme: {
@@ -94,13 +118,17 @@ const config: Config = {
 			},
 			items: [
 				{ to: '/docs', position: 'left', label: 'Docs' },
-				{ to: '/docs/ai-loop', position: 'left', label: 'Guide' },
 				{ to: '/docs/commands', position: 'left', label: 'Commands' },
 				{
 					type: 'dropdown',
 					label: 'Projects',
 					position: 'left',
 					items: [{ label: 'All on GitHub →', href: GITHUB_PROFILE }, ...PROJECT_FAMILY],
+				},
+				{
+					type: 'html',
+					position: 'right',
+					value: versionChip(PACKAGE_VERSION, `${BASE_URL}docs/changelog`),
 				},
 				{ href: 'https://github.com/rtorcato/repo-ai', label: 'GitHub', position: 'right' },
 				{
@@ -113,6 +141,19 @@ const config: Config = {
 		footer: {
 			style: 'dark',
 			links: [
+				{
+					className: 'jt-footer-about',
+					items: [
+						{
+							html: footerAbout({
+								name: 'repo-ai',
+								description:
+									'Turns ai-ready GitHub issues into reviewed PRs — one worktree per issue, two agent reviewers.',
+								logo: `${BASE_URL}img/logo-dark.svg`,
+							}),
+						},
+					],
+				},
 				{
 					title: 'Documentation',
 					items: [
@@ -129,12 +170,6 @@ const config: Config = {
 						{ label: 'npm', href: 'https://www.npmjs.com/package/@rtorcato/repo-ai' },
 						{ label: 'Issues', href: 'https://github.com/rtorcato/repo-ai/issues' },
 						{ label: 'repo-tooling', href: 'https://docs.torcato.dev/repo-tooling/' },
-					],
-				},
-				{ title: 'Projects', items: PROJECT_FAMILY },
-				{
-					title: 'Community',
-					items: [
 						{
 							label: 'License (MIT)',
 							href: 'https://github.com/rtorcato/repo-ai/blob/main/LICENSE',
@@ -142,6 +177,7 @@ const config: Config = {
 						{ label: '@rtorcato', href: GITHUB_PROFILE },
 					],
 				},
+				{ title: 'Projects', className: 'jt-footer-projects', items: PROJECT_FAMILY },
 			],
 			copyright: footerCopyright(),
 		},
@@ -156,6 +192,6 @@ const config: Config = {
 			additionalLanguages: ['bash', 'json', 'typescript'],
 		},
 	} satisfies Preset.ThemeConfig,
-}
+})
 
 export default config
