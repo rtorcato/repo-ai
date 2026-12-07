@@ -1,5 +1,11 @@
 # @rtorcato/repo-ai
 
+## 3.13.1
+
+### Patch Changes
+
+- d98ba69: Pass `qa.command` from the repo config into the daemon's QA review prompt (#479).
+
 ## 3.13.0
 
 ### Minor Changes
