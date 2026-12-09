@@ -5,11 +5,17 @@ sidebar_position: 0
 description: What repo-ai is, what it ships, and where to start.
 ---
 
+import SitePills from '@site/src/components/SitePills'
+import FeatureGrid, { FeatureCard } from '@rtorcato/shared-docs/components/FeatureGrid'
+import NextSteps from '@rtorcato/shared-docs/components/NextSteps'
+
 # repo-ai
 
 `@rtorcato/repo-ai` is the **ai-loop** pipeline: a label-driven loop that
 takes an `ai-ready` GitHub issue, implements it in its own git worktree, opens a
 PR, has two agents review it, and hands it to a human to merge.
+
+<SitePills />
 
 issue → loop → PR → two reviews → you merge → [you release](./getting-started.md#6-merging-and-releasing).
 
@@ -26,13 +32,17 @@ repo-side standard the loop relies on — branch protection, auto-merge, and the
 
 ## What it ships
 
-- **Claude Code skills** — `ai-loop` (the entry point and the engine),
-  `ai-issue` (the on-ramp), `ai-loop-status` (a read-only view), and
-  `ai-loop-stop` (stop this repo's loop).
-- **`loop` commands** — the mechanics the skills call, as tested code:
-  `loop tick`, `loop guard`, `loop worktree add`, `loop reap`, and more.
-- **`doctor` / `fix`** — audit and repair the loop's own setup: labels, the agent
-  user, and the installed skills.
+<FeatureGrid>
+  <FeatureCard icon="zap" title="Claude Code skills">
+    `ai-loop` (the entry point and the engine), `ai-issue` (the on-ramp), `ai-loop-status` (a read-only view), and `ai-loop-stop` (stop this repo's loop).
+  </FeatureCard>
+  <FeatureCard icon="terminal" title="loop commands">
+    The mechanics the skills call, as tested code: `loop tick`, `loop guard`, `loop worktree add`, `loop reap`, and more.
+  </FeatureCard>
+  <FeatureCard icon="check" title="doctor / fix">
+    Audit and repair the loop's own setup: labels, the agent user, and the installed skills.
+  </FeatureCard>
+</FeatureGrid>
 
 Every command takes `--json`.
 
@@ -68,7 +78,7 @@ settings, a bot account, the sandbox, stopping, merging and releasing.
 
 **Sharing them with your team?** Install into the repo instead and commit the result:
 
-```bash
+```bash title="Terminal"
 npx @rtorcato/repo-ai fix claude-skills --skills-dir .claude/skills
 ```
 
@@ -96,5 +106,9 @@ Mods are Claude Code plugins built on its early-access mod API. They need **Clau
 
 `release-guard` follows `main`. `loop-watch` and `repo-ai-rainbow` are pinned to a release commit, so a push to `main` never changes what you have installed.
 
-Read [The AI Loop](./ai-loop.md) for how the pipeline works, and
-[Commands](./commands.md) for every command.
+<NextSteps
+  items={[
+    { to: '/docs/ai-loop', title: 'The AI Loop', description: 'How the pipeline works, label by label.', icon: 'book' },
+    { to: '/docs/commands', title: 'Commands', description: 'Every command and its flags.', icon: 'terminal' },
+  ]}
+/>

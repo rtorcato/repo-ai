@@ -1,6 +1,7 @@
 import path from 'node:path'
 import fs from 'fs-extra'
 import { type GhExec, realGhExec } from '../base/gh.js'
+import { readConfig } from '../base/config.js'
 import { safeText } from '../base/sanitize.js'
 import { realGitExec } from '../base/git.js'
 import {
@@ -219,6 +220,10 @@ export async function tickRepo(r: RepoSettings, deps: SchedulerDeps): Promise<Re
 			}),
 		})
 	}
+	// The QA arm runs `qa.command` from the repo's own config (#479).
+	const qaCommand = apply.claimed.reviews.some((v) => v.arm === 'qa')
+		? ((await readConfig(root)).qa?.command ?? null)
+		: null
 	for (const v of apply.claimed.reviews) {
 		enqueue({
 			repo: r.repo,
@@ -226,7 +231,13 @@ export async function tickRepo(r: RepoSettings, deps: SchedulerDeps): Promise<Re
 			number: v.pr,
 			label: `review:${v.arm}`,
 			checkout: null,
-			prompt: reviewPrompt({ repo: r.repo, pr: v.pr, issue: v.issue, arm: v.arm }),
+			prompt: reviewPrompt({
+				repo: r.repo,
+				pr: v.pr,
+				issue: v.issue,
+				arm: v.arm,
+				qaCommand: v.arm === 'qa' ? qaCommand : null,
+			}),
 		})
 	}
 	for (const p of apply.claimed.pickups) {

@@ -1,6 +1,8 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: overriding Infima's own specificity */
+/* biome-ignore-all lint/style/noDescendingSpecificity: component overrides are grouped by component */
 /**
- * Shared @rtorcato Docusaurus component theme (shipped by @rtorcato/repo-tooling —
- * copy via `repo-tooling copy docusaurus-theme`).
+ * Shared @rtorcato Docusaurus component theme (shipped by @rtorcato/shared-docs —
+ * written by `shared-docs init`).
  *
  * The accent-agnostic component-override sheet every sibling docs site shares:
  * navbar, doc cards, sidebar, TOC, pagination, footer, code blocks, markdown
@@ -13,7 +15,7 @@
  *   @import "./_jt-tokens.css";   // shared design tokens
  *   @import "./theme.css";        // this file — shared component styling
  *   :root            { --ifm-color-primary: #YOURHEX; --jt-accent: #YOURHEX; ... }
- *   [data-theme=dark]{ --ifm-color-primary: #YOURHEX; --jt-accent: #YOURHEX; ... }
+ *   html[data-theme=dark]{ --ifm-color-primary: #YOURHEX; --jt-accent: #YOURHEX; ... }
  *   ::selection      { background: rgba(R, G, B, 0.24); }  // accent — keep local
  *
  * The single-flat mobile drawer (the `.navbar-sidebar__items` transform lock +
@@ -82,6 +84,9 @@ body,
 .theme-doc-sidebar-container > div:first-child {
 	height: 100%;
 	overflow-y: auto;
+	/* Guard: a wide custom row must never add a horizontal scrollbar. The
+	   .menu's 12px side padding keeps focus rings inside the clipped box. */
+	overflow-x: hidden;
 	overscroll-behavior: contain;
 }
 
@@ -94,6 +99,44 @@ body,
 .menu__list .menu__list {
 	padding-left: 8px;
 }
+/* Opt-in section header: set `className: 'jt-sidebar-section'` on a top-level
+   category in sidebars.ts. Non-collapsible label, hairline divider above
+   (none on the first section), flat child links. No effect until a site adds it. */
+.menu__list-item.jt-sidebar-section {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--jt-border);
+}
+.menu__list-item.jt-sidebar-section:first-child {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+.jt-sidebar-section > .menu__list-item-collapsible {
+	pointer-events: none;
+	cursor: default;
+}
+.jt-sidebar-section > .menu__list-item-collapsible:hover {
+	background: transparent;
+}
+.jt-sidebar-section > .menu__list-item-collapsible .menu__link {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--jt-muted);
+	background: transparent;
+}
+.jt-sidebar-section > .menu__list-item-collapsible .menu__caret {
+	display: none;
+}
+.jt-sidebar-section > .menu__list {
+	padding-left: 0;
+	display: block;
+	height: auto;
+	overflow: visible;
+}
+
 .menu__link {
 	border-radius: 8px;
 	color: var(--jt-muted);
@@ -103,10 +146,18 @@ body,
 	background: var(--jt-surface2);
 	color: var(--jt-heading);
 }
+/* Active link: accent text, soft fill and a 2px accent bar on the left edge
+   (DESIGN.md "Docs page" §6). Every site's light accent misses 4.5:1 on the
+   soft fill, so light mode uses --jt-heading for the text; the bar keeps the
+   accent. */
 .menu__link--active:not(.menu__link--sublist) {
 	color: var(--jt-accent);
 	background: var(--jt-accent-soft);
+	box-shadow: inset 2px 0 0 var(--jt-accent);
 	font-weight: 600;
+}
+[data-theme="light"] .menu__link--active:not(.menu__link--sublist) {
+	color: var(--jt-heading);
 }
 .menu__list-item-collapsible .menu__link {
 	font-weight: 600;
@@ -183,6 +234,38 @@ body,
 .footer__link-item [class*="iconExternalLink"] {
 	display: none;
 }
+/* About block: the first column, built with footerAbout() and given
+   `className: 'jt-footer-about'`. Mark, package name, one-line description. */
+.footer__col.jt-footer-about {
+	flex: 1.6 1 0;
+}
+.jt-footer-about__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+.jt-footer-about__name {
+	font-weight: 700;
+	font-size: 15px;
+	color: var(--jt-heading);
+}
+.jt-footer-about__desc {
+	margin: 0;
+	max-width: 32ch;
+	font-size: 13.5px;
+	line-height: 1.55;
+	color: var(--jt-muted);
+}
+/* Projects column (`className: 'jt-footer-projects'`): the sibling list in two columns. */
+.footer__col.jt-footer-projects {
+	flex: 1.4 1 0;
+}
+.jt-footer-projects .footer__items {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 20px;
+}
 
 /* ---------- Code ----------
    Every surface and text colour here comes from the theme tokens, which already
@@ -232,6 +315,59 @@ div[class*="codeBlockTitle"] {
 [data-theme="light"] pre[class*="language-"] {
 	border-color: var(--jt-border2);
 	box-shadow: 0 8px 24px -18px rgba(12, 18, 28, 0.5);
+}
+
+/* Line numbers (`showLineNumbers`) at 55% of muted, and highlighted lines
+   (`{1,3}` / `// highlight-next-line`) on the soft accent with a 2px accent
+   bar (DESIGN.md "Docs page" §4). */
+[class*="codeLineNumber"] {
+	color: color-mix(in srgb, var(--jt-muted) 55%, transparent) !important;
+	opacity: 1 !important;
+	/* Infima paints the sticky gutter with the Prism theme's own background. */
+	background: var(--jt-code-bg) !important;
+}
+.theme-code-block-highlighted-line {
+	--docusaurus-highlighted-code-line-bg: var(--jt-accent-soft);
+	background-color: var(--jt-accent-soft);
+	box-shadow: inset 2px 0 0 var(--jt-accent);
+}
+
+/* ---------- Admonitions ----------
+   :::info and :::note take the site accent instead of Infima's blue/grey;
+   :::tip, :::warning and :::danger keep their hues. All share the shape:
+   1px edge all round, 12px radius, no thick left border (DESIGN.md "Docs
+   page" §3). Body text stays --jt-text; links follow the accent-on-soft rule. */
+.theme-admonition {
+	border: 1px solid var(--ifm-alert-border-color);
+	border-radius: 12px;
+	box-shadow: none;
+}
+.theme-admonition-info,
+.theme-admonition-note {
+	--ifm-alert-background-color: var(--jt-accent-soft);
+	--ifm-alert-background-color-highlight: var(--jt-accent-soft);
+	--ifm-alert-border-color: var(--jt-accent-border);
+	--ifm-alert-foreground-color: var(--jt-text);
+	background-color: var(--jt-accent-soft);
+	color: var(--jt-text);
+}
+.theme-admonition-info [class*="admonitionHeading"],
+.theme-admonition-note [class*="admonitionHeading"] {
+	color: var(--jt-heading);
+}
+.theme-admonition-info [class*="admonitionIcon"] svg,
+.theme-admonition-note [class*="admonitionIcon"] svg {
+	fill: var(--jt-accent);
+}
+.theme-admonition-info a,
+.theme-admonition-note a {
+	color: var(--jt-accent);
+	text-decoration-color: var(--jt-accent-border);
+}
+[data-theme="light"] .theme-admonition-info a,
+[data-theme="light"] .theme-admonition-note a {
+	color: var(--jt-heading);
+	text-decoration-color: var(--jt-accent);
 }
 
 /* ---------- Markdown tables ----------
@@ -327,7 +463,7 @@ article table td:nth-child(3) code {
 	border-color: var(--ifm-color-primary-light);
 	color: var(--jt-on-accent);
 }
-.button--secondary {
+.button.button--secondary {
 	background: transparent;
 	border-color: var(--jt-border2);
 	color: var(--jt-heading);
@@ -339,18 +475,18 @@ article table td:nth-child(3) code {
    slate. These explicit overrides force the navy palette even
    if a default loads after this file.
    ============================================================ */
-[data-theme="dark"] {
+html[data-theme="dark"] {
 	--ifm-background-color: #0a0e16;
 	--ifm-background-surface-color: #111824;
 	--ifm-navbar-background-color: #0a0e16;
 	--ifm-footer-background-color: #0b101a;
 }
-[data-theme="dark"],
-[data-theme="dark"] body,
-[data-theme="dark"] #__docusaurus,
-[data-theme="dark"] .main-wrapper,
-[data-theme="dark"] .navbar,
-[data-theme="dark"] main {
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #__docusaurus,
+html[data-theme="dark"] .main-wrapper,
+html[data-theme="dark"] .navbar,
+html[data-theme="dark"] main {
 	background-color: #0a0e16;
 }
 /* Footer follows the theme: soft grey panel in light mode, page-matching navy

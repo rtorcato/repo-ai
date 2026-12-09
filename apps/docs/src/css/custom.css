@@ -29,7 +29,7 @@
 }
 
 /* ---------- Dark ---------- */
-[data-theme="dark"] {
+html[data-theme="dark"] {
 	--ifm-color-primary: #f472b6;
 	--ifm-color-primary-dark: #f15aa8;
 	--ifm-color-primary-darker: #f04ea1;
