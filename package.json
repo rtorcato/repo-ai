@@ -65,7 +65,10 @@
 	},
 	"keywords": [
 		"ai-agents",
+		"agent-skills",
 		"claude-code",
+		"claude-code-plugin",
+		"claude-skills",
 		"cli",
 		"developer-tools",
 		"github-automation"
