@@ -60,6 +60,14 @@ The Workflow scripts land next to them in `.claude/workflows`, so everyone who c
 
 **Prefer a plugin?** In Claude Code, run `/plugin marketplace add rtorcato/repo-ai`, then `/plugin install repo-ai@repo-ai`. You get the same four skills and both Workflow scripts, registered as `repo-ai:ai-loop-pickup` and `repo-ai:ai-loop-recover`, which `ai-loop` finds on its own. The plugin is **unversioned**: it follows `main`, so it can run ahead of the npm release. Pick one way, not both.
 
+**Any agent with the [`skills`](https://www.npmjs.com/package/skills) CLI?** Install the four skills straight from GitHub, no clone and no package install:
+
+```bash
+npx skills add https://github.com/rtorcato/repo-ai
+```
+
+This copies the skills only. It does not add the two Workflow scripts (`ai-loop-pickup`, `ai-loop-recover`), so use `fix claude-skills` or the plugin above for the full loop.
+
 Either way, the skills call the CLI through `npx @rtorcato/repo-ai`.
 
 **Models and reviewers.** The `ai-loop` skill pins `model: sonnet`, and its quick verification step pins `haiku`. Reviews run as `code-reviewer` and `security-expert` when you have agents with those names in `.claude/agents` or `~/.claude/agents`. Otherwise they run as `general-purpose`, with the reviewer's brief in the prompt. `doctor`'s `Reviewer agents` line tells you which you'll get.
