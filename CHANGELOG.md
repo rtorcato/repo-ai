@@ -1,5 +1,11 @@
 # @rtorcato/repo-ai
 
+## 3.13.2
+
+### Patch Changes
+
+- 0c4cf15: Add the npm keywords `claude-code-plugin`, `claude-skills` and `agent-skills` so the package is easier to find in agent-skill directories.
+
 ## 3.13.1
 
 ### Patch Changes
