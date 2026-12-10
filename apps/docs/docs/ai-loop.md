@@ -178,7 +178,7 @@ alias claude-ai-loop='GH_TOKEN=$(gh auth token --user <agentUser>) claude'
 A GitHub App works the same way:
 `GH_TOKEN=$(npx @rtorcato/repo-ai auth app-token --repo <owner/repo>)` gives
 `gh` and `git` the App's identity for an hour. Set `REPO_AI_GH_LOGIN` alongside
-it; see [`auth app-token`](./commands.md#setup).
+it; see [`auth app-token`](./cli.md#setup).
 
 `npx @rtorcato/repo-ai fix ai-loop-identity` is **deprecated** (#285). It
 pointed every Claude session in a checkout at a separate `gh` config directory

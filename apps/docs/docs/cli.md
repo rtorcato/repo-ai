@@ -1,11 +1,21 @@
 ---
-title: Commands
-description: Every repo-ai command — the loop mechanics, the doctor audit, and the fixers.
+title: CLI
+sidebar_label: CLI
+description: Every repo-ai command and flag — the loop mechanics, the doctor audit, and the fixers — each with an example.
 ---
 
-# Commands
+# CLI
 
-Every command takes `--json`. In JSON mode, diagnostics go to stderr and stdout
+The package ships one bin, `repo-ai`. Run it with `npx @rtorcato/repo-ai <command>`.
+
+```bash
+npx @rtorcato/repo-ai setup                  # onboard this repo, asking before each step
+npx @rtorcato/repo-ai doctor                 # audit the loop setup (read-only)
+npx @rtorcato/repo-ai fix labels             # repair one thing doctor flagged
+npx @rtorcato/repo-ai loop tick --json       # one tick's work list, as JSON
+```
+
+Most commands take `--json`. In JSON mode, diagnostics go to stderr and stdout
 carries only the result. Configuration lives in the consuming repo's
 `.repo-ai.json`: `agentUser` and `requiredSkills`. `doctor` reports it
 missing; `fix config` creates it.
@@ -49,6 +59,69 @@ The skills call these; you rarely need them directly.
 | `loop comment <pr>` | Upsert the loop's one decision-marker comment on a PR. |
 | `loop verdict <pr>` | Read a reviewer's verdict marker for the PR's current head. |
 | `loop tier <pr>` | Choose the review tier from the PR's changed paths: `both` (docs-only — one combined reviewer) or `split` (`code` + `sec`). `.repo-ai.json`'s `review.tier: "risk"` gives `both` to any diff off the security-sensitive paths. Fails closed to `split`. |
+
+## Flags
+
+Run `repo-ai <command> --help` for the exact set in your version. The common ones:
+
+| Flag | Commands | What it does |
+|---|---|---|
+| `-d, --dir <path>` | `setup`, `doctor`, `fix`, `loop env`, `loop comment`, `loop verdict`, `loop tier` | The repo to act on. Defaults to the current directory. |
+| `-y, --yes` | `setup`, `fix` | Never prompt. |
+| `--skills-dir <path>` | `setup`, `doctor`, `fix claude-skills` | Use this skills directory instead of `~/.claude/skills`. |
+| `--force-skills` | `setup`, `fix claude-skills` | Overwrite a locally modified or newer copy. |
+| `--gh-config-dir <path>` | `fix ai-loop-identity` | The agent's `gh` profile directory. |
+| `--json` | most commands | Machine-readable output. `setup` and `fix` imply `--yes`. |
+| `--root <path>` | `loop guard`, `loop cleanup`, `loop reap`, `loop tick`, `loop watch`, `loop apply`, `loop worktree` | The main checkout the loop branches worktrees from. Defaults to the main checkout containing the current directory. |
+| `--worktree-root <path>` | `loop guard`, `loop cleanup`, `loop reap`, `loop apply`, `loop worktree` | Where `ai-*` worktrees live. Defaults to `$AI_LOOP_WORKTREE_ROOT`, else `<root>-worktrees`. |
+| `--removed` | `loop guard` | A worktree was removed this tick; consider rebuilding `node_modules`. |
+| `--summary` | `loop apply` | Emit only the JSON fields the `ai-loop` skill reads (implies `--json`). |
+| `--base <ref>` | `loop worktree add` | Branch from this ref instead of `origin/<default branch>`. |
+| `--body-file <path>` | `loop comment` | The comment text, without the marker (`-` for stdin). Required. |
+| `--arm <arm>` | `loop verdict` | The reviewer arm: `code` or `sec`. Required. |
+| `--repo <owner/repo>` | `auth app-token` | The repo to scope the token to. Required. |
+| `--port`, `--host`, `--data`, `--repos` | `dashboard` | Port (8080), bind address (`0.0.0.0`), config and events directory (`/data`), clones and worktrees directory (`/repos`). |
+| `--url`, `--id`, `--work`, `--runner` | `worker` | The dashboard URL, worker id (the hostname), the per-task clone directory (`/work`), and the agent CLI: `claude`, `codex` or `gemini`. |
+
+`loop worktree install <worktree>` runs the Yarn 2+ install with the worktree as its working directory, because Yarn 3 rejects a leading `--cwd` and Yarn 4 a trailing one. It takes `--root` and `--worktree-root`.
+
+## Examples
+
+```bash
+# Onboard a repo without prompts
+npx @rtorcato/repo-ai setup --yes
+
+# Audit another checkout and get JSON for a script
+npx @rtorcato/repo-ai doctor -d ../other-repo --json
+
+# Re-install the skills over a modified copy
+npx @rtorcato/repo-ai fix claude-skills --force-skills
+
+# Print a one-hour GitHub App token scoped to one repo
+GH_TOKEN=$(npx @rtorcato/repo-ai auth app-token --repo owner/repo) gh pr list
+
+# What the loop would do right now (read-only)
+npx @rtorcato/repo-ai loop tick --json
+
+# Watch the work list; prints a line only when it changes
+npx @rtorcato/repo-ai loop watch
+
+# Create an ai-* worktree for an issue
+npx @rtorcato/repo-ai loop worktree add fix-login
+
+# Report stalled agents
+npx @rtorcato/repo-ai loop reap --json
+
+# Which review tier does PR 78 get?
+npx @rtorcato/repo-ai loop tier 78
+
+# Read the security reviewer's verdict for PR 78
+npx @rtorcato/repo-ai loop verdict 78 --arm sec
+
+# Start the Docker API and a worker
+npx @rtorcato/repo-ai dashboard --port 8080
+npx @rtorcato/repo-ai worker --url http://localhost:8080 --runner claude
+```
 
 ## Skills
 

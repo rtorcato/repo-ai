@@ -73,7 +73,7 @@ One guided run. It shows the cost notice once per machine, then:
 - installs the statusline segment (`fix statusline`),
 
 asking before each step except the labels, then runs `doctor` to confirm.
-`--yes` skips the prompts. See [Commands](./commands.md#setup) for each piece
+`--yes` skips the prompts. See [CLI](./cli.md#setup) for each piece
 run alone.
 
 **Allow rules.** The loop makes many `gh`, `git` and `npx @rtorcato/repo-ai`
@@ -210,5 +210,5 @@ This part is yours; the loop never does it.
 - [The AI Loop](./ai-loop.md): the label state machine, the tick's five
   passes, the [configuration keys](./ai-loop.md#configuration), and the limits
   it runs against.
-- [Commands](./commands.md): every `loop`/`doctor`/`fix` command.
+- [CLI](./cli.md): every `loop`/`doctor`/`fix` command.
 - [Risks and responsibilities](./risks.md): what running it costs and exposes.

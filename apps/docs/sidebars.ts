@@ -10,9 +10,9 @@ const sidebars: SidebarsConfig = {
 			type: 'category',
 			label: 'Start here',
 			...section,
-			items: ['intro', 'minimum-path', 'getting-started'],
+			items: ['intro', 'minimum-path', 'getting-started', 'cli'],
 		},
-		{ type: 'category', label: 'Guides', ...section, items: ['ai-loop', 'docker', 'commands'] },
+		{ type: 'category', label: 'Guides', ...section, items: ['ai-loop', 'docker'] },
 		{ type: 'category', label: 'Project', ...section, items: ['risks', 'changelog'] },
 	],
 }
