@@ -118,7 +118,7 @@ const config = async (): Promise<Config> => ({
 			},
 			items: [
 				{ to: '/docs', position: 'left', label: 'Docs' },
-				{ to: '/docs/commands', position: 'left', label: 'Commands' },
+				{ to: '/docs/cli', position: 'left', label: 'CLI' },
 				{
 					type: 'dropdown',
 					label: 'Projects',
@@ -159,7 +159,7 @@ const config = async (): Promise<Config> => ({
 					items: [
 						{ label: 'Introduction', to: '/docs' },
 						{ label: 'The AI Loop', to: '/docs/ai-loop' },
-						{ label: 'Commands', to: '/docs/commands' },
+						{ label: 'CLI', to: '/docs/cli' },
 						{ label: 'Changelog', to: '/docs/changelog' },
 					],
 				},

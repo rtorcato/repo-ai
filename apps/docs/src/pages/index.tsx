@@ -141,7 +141,7 @@ const PARTS: { name: string; desc: string; chips: string[]; href: string }[] = [
 		name: 'Claude Code skills',
 		desc: 'The loop, the issue on-ramp, a read-only status view and a stop switch, plus the Workflow scripts they run.',
 		chips: ['ai-loop', 'ai-issue', 'ai-loop-status', 'ai-loop-stop'],
-		href: '/docs/commands',
+		href: '/docs/cli',
 	},
 	{
 		name: 'Repo prerequisites',
@@ -206,7 +206,7 @@ function Hero(): ReactElement {
 						<Link className={clsx('button button--primary button--lg', styles.cta)} to={GUIDE}>
 							How the loop works →
 						</Link>
-						<Link className={clsx('button button--lg', styles.ctaSecondary)} to="/docs/commands">
+						<Link className={clsx('button button--lg', styles.ctaSecondary)} to="/docs/cli">
 							Commands
 						</Link>
 					</div>

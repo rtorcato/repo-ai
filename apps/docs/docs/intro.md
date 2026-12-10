@@ -109,6 +109,6 @@ Mods are Claude Code plugins built on its early-access mod API. They need **Clau
 <NextSteps
   items={[
     { to: '/docs/ai-loop', title: 'The AI Loop', description: 'How the pipeline works, label by label.', icon: 'book' },
-    { to: '/docs/commands', title: 'Commands', description: 'Every command and its flags.', icon: 'terminal' },
+    { to: '/docs/cli', title: 'CLI', description: 'Every command and its flags.', icon: 'terminal' },
   ]}
 />
