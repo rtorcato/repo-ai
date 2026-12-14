@@ -2,9 +2,9 @@
 # Build from the repo root:  docker compose -f docker/compose.yml up --build
 
 # ── build: compile and pack this checkout ────────────────────────────────────
-FROM node:24-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6 AS build
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 WORKDIR /src
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/docs/package.json apps/docs/package.json
 # ponytail: installs the docs workspace too (the lockfile is shared); --ignore-scripts skips its native builds.
@@ -13,7 +13,7 @@ COPY . .
 RUN pnpm run build && mkdir /out && npm pack --ignore-scripts --pack-destination /out
 
 # ── runtime: node, git, gh, the agent CLIs (Claude Code, Codex, Gemini), repo-ai
-FROM node:24-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 ARG CLAUDE_CODE_VERSION=2.1.292
 ARG CODEX_VERSION=0.160.0
 ARG GEMINI_CLI_VERSION=0.62.0
@@ -27,7 +27,7 @@ RUN apt-get update \
 		> /etc/apt/sources.list.d/github-cli.list \
 	&& apt-get update && apt-get install -y --no-install-recommends gh \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& corepack enable \
+	&& npm install -g corepack@0.37.0 && corepack enable \
 	# #294: every runner a worker's `--runner` can name.
 	&& npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
 		"@openai/codex@${CODEX_VERSION}" "@google/gemini-cli@${GEMINI_CLI_VERSION}"
