@@ -7,6 +7,7 @@ WORKDIR /src
 RUN npm install -g corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/docs/package.json apps/docs/package.json
+COPY patches patches
 # ponytail: installs the docs workspace too (the lockfile is shared); --ignore-scripts skips its native builds.
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .

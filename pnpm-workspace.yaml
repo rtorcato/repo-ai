@@ -18,12 +18,12 @@ minimumReleaseAgeExclude:
 
 # Dependabot alerts #1-3: transitive via Docusaurus (copy-webpack-plugin, sockjs).
 overrides:
-  serialize-javascript: '^7.0.5'
+  serialize-javascript: '^7.1.3'
   uuid: '^11.1.1'
   # Dependabot alerts #6-11 (#339): transitive via Docusaurus, mermaid and
   # @tailwindcss/node, whose ranges stop short of the patched releases.
   katex: '^0.19.0'
-  postcss-selector-parser: '^7.1.6'
+  postcss-selector-parser: '^7.1.8'
   shell-quote: '^1.11.0'
   source-map-js: '^1.2.2'
   tinypool: '^2.1.2'
@@ -33,6 +33,18 @@ overrides:
   # GHSA-ch52-4w7c-c8xp (#419): transitive via Docusaurus's update-notifier, locked at 4.2.0.
   # (braces GHSA-vfj7-8cjw-p6xm was withdrawn 2026-10-23; no override needed.)
   http-cache-semantics: '^4.2.1'
+  # Dependabot alerts (#499): transitive via Docusaurus, whose ranges stop short
+  # of the patched releases.
+  websocket-driver: '^0.8.3'
+  css-what: '^8.1.0'
+  parse5: '^8.1.1'
+  # Exact, to move together with its patch.
+  domutils: '4.1.2'
+
+# domutils 4 stopped re-exporting the domhandler helpers that cheerio-select and
+# css-select still call, which fails the docs build.
+patchedDependencies:
+  'domutils@4.1.2': patches/domutils@4.1.2.patch
 
 # Don't re-verify node_modules on every script run — the check costs a
 # second per invocation and CI installs with --frozen-lockfile anyway.
