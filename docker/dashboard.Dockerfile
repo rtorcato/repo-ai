@@ -7,6 +7,7 @@ WORKDIR /src
 RUN npm install -g corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/dashboard/package.json apps/dashboard/package.json
+COPY patches patches
 # Only the dashboard's dependency closure; the docs workspace is not installed.
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @rtorcato/repo-ai-dashboard...
 # The CLI's src/ is type-only for the app and erased at build time, so it is not copied.
